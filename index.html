@@ -2,148 +2,404 @@
 <html lang="am">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>KeRuh Card Sync v3.3</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>KeRuh Card Sync v3.4 — Photo-Split Quick Tap</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#064e3b">
 <link rel="apple-touch-icon" href="icon-192.png">
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
+  }
+</script>
 <style>
+  :root {
+    --emerald-dark: #064e3b;
+    --emerald: #047857;
+    --emerald-light: #ecfdf5;
+    --gold: #d97706;
+    --bg: #f3f4f6;
+    --card: #ffffff;
+    --text: #111827;
+    --muted: #6b7280;
+    --border: #d1d5db;
+    --danger: #dc2626;
+    --danger-bg: #fef2f2;
+  }
   * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-  body { margin: 0; background: #f1f5f9; color: #0f172a; }
-  .header { background: #064e3b; color: #fff; padding: 14px 16px; }
-  .header-top { display: flex; align-items: center; gap: 10px; }
-  .logo { background: #d97706; color: #fff; font-weight: 800; padding: 8px 10px; border-radius: 10px; font-size: 15px; }
-  .title { font-size: 18px; font-weight: 800; }
-  .sub { font-size: 12px; color: #a7f3d0; }
-  .nav { padding: 12px; display: flex; flex-direction: column; gap: 8px; background: #e2e8f0; }
-  .tab-btn { background: #fff; border: 1px solid #cbd5e1; padding: 12px 14px; border-radius: 10px; text-align: left; font-size: 14px; font-weight: 700; color: #0f172a; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
-  .tab-btn.active { background: #064e3b; color: #fff; border-color: #064e3b; }
-  .badge { background: #d1fae5; color: #065f46; padding: 2px 8px; border-radius: 99px; font-size: 12px; }
-  .tab-btn.active .badge { background: #10b981; color: #fff; }
-  .section { display: none; padding: 14px; max-width: 1100px; margin: 0 auto; }
+  body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 40px; }
+  
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, var(--emerald-dark), var(--emerald));
+    color: white;
+    padding: 14px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+  .header-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .logo-badge {
+    background: #fbbf24; color: #064e3b; font-weight: 900;
+    padding: 6px 10px; border-radius: 10px; font-size: 16px;
+  }
+  .title-block h1 { margin: 0; font-size: 17px; }
+  .title-block p { margin: 2px 0 0; font-size: 11px; opacity: 0.9; }
+  .header-controls { display: flex; gap: 8px; margin-top: 10px; }
+  .header-controls input, .header-controls button {
+    padding: 8px 10px; border-radius: 8px; border: none; font-size: 13px; font-weight: 600;
+  }
+  .header-controls input { background: white; color: var(--text); flex: 1; }
+  .btn-print { background: #f59e0b; color: white; cursor: pointer; }
+
+  /* Nav Tabs */
+  .nav-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+    padding: 12px; background: white; border-bottom: 1px solid var(--border);
+  }
+  .nav-btn {
+    padding: 10px 8px; border: 1px solid var(--border); border-radius: 10px;
+    background: #f9fafb; color: var(--text); font-size: 12px; font-weight: 700;
+    text-align: left; cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+  }
+  .nav-btn.active {
+    background: var(--emerald-dark); color: white; border-color: var(--emerald-dark);
+  }
+  .nav-btn.full-span { grid-column: span 2; }
+  .badge-count {
+    background: rgba(0,0,0,0.12); padding: 2px 6px; border-radius: 99px; font-size: 11px;
+  }
+  .nav-btn.active .badge-count { background: rgba(255,255,255,0.25); }
+
+  /* Sections */
+  .section { display: none; padding: 12px; }
   .section.active { display: block; }
-  .card { background: #fff; border-radius: 14px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 16px; }
-  h2 { margin: 0 0 12px; font-size: 17px; color: #064e3b; }
-  .btn { display: block; width: 100%; padding: 13px; border-radius: 10px; border: 1px solid #cbd5e1; background: #fff; font-size: 14px; font-weight: 700; cursor: pointer; margin-bottom: 10px; text-align: center; }
-  .btn-primary { background: #064e3b; color: #fff; border-color: #064e3b; }
-  .btn-amber { background: #d97706; color: #fff; border-color: #d97706; }
-  .btn-red { background: #dc2626; color: #fff; border-color: #dc2626; }
-  .btn-row { display: flex; gap: 8px; }
-  .btn-row .btn { margin-bottom: 0; }
-  textarea, input, select { width: 100%; padding: 11px; border: 1px solid #94a3b8; border-radius: 10px; font-size: 14px; margin-bottom: 10px; }
-  textarea { min-height: 150px; font-family: monospace; line-height: 1.4; }
+  .card {
+    background: var(--card); border-radius: 14px; padding: 14px;
+    margin-bottom: 14px; box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    border: 1px solid #e5e7eb;
+  }
+  .card h2 { margin: 0 0 10px; font-size: 15px; color: var(--emerald-dark); }
+
+  /* Photo Split Viewer (Sticky Top) */
+  .photo-viewer-box {
+    position: sticky; top: 96px; z-index: 90;
+    background: #111827; border-radius: 12px; padding: 8px;
+    margin-bottom: 12px; border: 2px solid var(--gold);
+    display: none;
+  }
+  .photo-viewer-box.visible { display: block; }
+  .photo-toolbar {
+    display: flex; justify-content: space-between; align-items: center;
+    color: white; font-size: 12px; margin-bottom: 6px; gap: 6px; flex-wrap: wrap;
+  }
+  .photo-toolbar button {
+    background: #374151; color: white; border: none; padding: 5px 9px;
+    border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .photo-toolbar button.active-pg { background: var(--gold); color: #111827; }
+  .photo-scroll-frame {
+    width: 100%; height: 220px; overflow: auto; background: #000;
+    border-radius: 8px; text-align: center; position: relative;
+  }
+  .photo-scroll-frame img {
+    width: 100%; transition: transform 0.2s; transform-origin: top left;
+  }
+
+  /* Quick Tap Chips */
+  .chip-group-title {
+    font-size: 11px; font-weight: 700; color: var(--muted);
+    margin: 8px 0 5px; text-transform: uppercase;
+  }
+  .chip-row {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px;
+  }
+  .chip {
+    padding: 7px 10px; border-radius: 8px; border: 1px solid #cbd5e1;
+    background: #f8fafc; font-size: 12px; font-weight: 700; cursor: pointer;
+    color: #0f172a; user-select: none;
+  }
+  .chip:active { transform: scale(0.96); }
+  .chip.selected { background: var(--emerald-dark); color: white; border-color: var(--emerald-dark); }
+  .chip.card-chip { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+  .chip.status-paid { background: #dcfce7; border-color: #16a34a; color: #166534; }
+  .chip.status-unpaid { background: #fee2e2; border-color: #dc2626; color: #991b1b; }
+  .chip.status-safari { background: #e0e7ff; border-color: #4f46e5; color: #3730a3; }
+
+  /* Card Denomination Builder */
+  .denom-box {
+    background: var(--emerald-light); border: 1px solid #a7f3d0;
+    border-radius: 10px; padding: 10px; margin: 8px 0;
+  }
+  .denom-grid {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-top: 6px;
+  }
+  .denom-item { text-align: center; }
+  .denom-item label { display: block; font-size: 11px; font-weight: 800; color: var(--emerald-dark); }
+  .denom-item input {
+    width: 100%; padding: 6px 2px; text-align: center; border: 1px solid #6ee7b7;
+    border-radius: 6px; font-size: 13px; font-weight: 700; background: white;
+  }
+
+  /* Forms & Buttons */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .form-grid input, .form-grid select, textarea {
+    width: 100%; padding: 10px; border: 1px solid var(--border);
+    border-radius: 9px; font-size: 13px; background: white;
+  }
+  .btn-primary {
+    width: 100%; padding: 12px; background: var(--emerald-dark); color: white;
+    border: none; border-radius: 10px; font-size: 14px; font-weight: 800;
+    cursor: pointer; margin-top: 8px;
+  }
+  .btn-secondary {
+    width: 100%; padding: 10px; background: white; color: var(--text);
+    border: 1px solid var(--border); border-radius: 10px; font-size: 13px;
+    font-weight: 700; cursor: pointer; margin-bottom: 6px;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-row { display: flex; gap: 8px; margin-top: 8px; }
+  .btn-warn { background: #d97706; color: white; border: none; padding: 10px; border-radius: 9px; font-weight: 700; flex: 1; cursor: pointer; }
+  .btn-danger { background: #dc2626; color: white; border: none; padding: 10px; border-radius: 9px; font-weight: 700; flex: 1; cursor: pointer; }
+
+  /* Tables */
   .table-wrap { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th, td { border: 1px solid #cbd5e1; padding: 8px 6px; text-align: left; }
-  th { background: #064e3b; color: #fff; position: sticky; top: 0; }
-  td[contenteditable="true"] { background: #fefce8; }
-  .mark-paid { color: #059669; font-weight: 800; }
-  .mark-unpaid { color: #d97706; font-weight: 800; }
-  .mark-q { color: #dc2626; font-weight: 800; background: #fee2e2; }
-  .alert-box { background: #fef2f2; border: 1px solid #f87171; color: #991b1b; padding: 10px; border-radius: 10px; margin-bottom: 12px; font-size: 13px; font-weight: 700; }
-  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
-  .sheet-col { border: 1px solid #94a3b8; border-radius: 10px; padding: 10px; background: #fff; }
-  .sheet-item { border-bottom: 1px dashed #cbd5e1; padding: 6px 0; font-size: 13px; }
-  .expense-box { background: #fef9c3; border: 1px solid #eab308; padding: 12px; border-radius: 10px; margin-top: 12px; }
-  .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: #064e3b; color: #fff; padding: 10px 18px; border-radius: 99px; font-size: 13px; font-weight: 700; z-index: 9999; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
-  @media print { .nav, .no-print, .header { display: none !important; } .section { display: block !important; } }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { border: 1px solid #d1d5db; padding: 7px 6px; text-align: left; }
+  th { background: #064e3b; color: white; font-weight: 700; white-space: nowrap; }
+  td[contenteditable="true"] { background: #fffbeb; }
+  .mark-paid { color: #15803d; font-weight: 900; }
+  .mark-unpaid { color: #b91c1c; font-weight: 900; }
+  .mark-check { color: #d97706; font-weight: 900; }
+  .over-limit { background: #fee2e2 !important; color: #991b1b; font-weight: 800; }
+
+  /* F1 3-Column Paper Mirror */
+  .f1-pages-horizontal { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px; }
+  .f1-page-sheet {
+    min-width: 340px; background: #fffdf7; border: 2px solid #9ca3af;
+    border-radius: 8px; padding: 10px;
+  }
+  .f1-page-header {
+    display: flex; justify-content: space-between; font-weight: 800;
+    border-bottom: 2px solid #374151; padding-bottom: 4px; margin-bottom: 8px; font-size: 12px;
+  }
+  .f1-3col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .f1-col { border-right: 1px dashed #9ca3af; padding-right: 4px; min-height: 180px; }
+  .f1-col:last-child { border-right: none; }
+  .f1-entry {
+    border-bottom: 1px dotted #d1d5db; padding: 4px 2px; font-size: 11px;
+    line-height: 1.35;
+  }
+
+  /* Print Styles */
+  @media print {
+    .header, .nav-grid, .photo-viewer-box, .no-print { display: none !important; }
+    .section { display: block !important; padding: 0; }
+    .card { box-shadow: none; border: none; page-break-inside: avoid; }
+  }
 </style>
 </head>
 <body>
 
 <div class="header">
   <div class="header-top">
-    <div class="logo">KC7</div>
-    <div>
-      <div class="title">KeRuh Card Sync v3.3</div>
-      <div class="sub">F1 (Layout) ↔ F2 (Table 1) ↔ F3 (Table 2) ↔ Table 3 &amp; Balance</div>
+    <div style="display:flex; align-items:center; gap:10px;">
+      <div class="logo-badge">KC7</div>
+      <div class="title-block">
+        <h1>KeRuh Card Sync v3.4</h1>
+        <p>Photo-Split Quick Tap • F1 ↔ F2 ↔ F3 Auto-Sync</p>
+      </div>
+    </div>
+    <button class="btn-print" onclick="window.print()">🖨️ Print / PDF</button>
+  </div>
+  <div class="header-controls">
+    <input type="date" id="workDate">
+    <button style="background:#10b981; color:white;" onclick="togglePhotoViewer()">🖼️ ፎቶ ክፈት/ዝጋ</button>
+  </div>
+</div>
+
+<div class="nav-grid">
+  <button class="nav-btn full-span active" id="tab-btn-1" onclick="switchTab(1)">
+    <span>📥 1. Photo-Split & Quick Tap (መመዝገቢያ)</span>
+    <span class="badge-count" id="cnt-all">0</span>
+  </button>
+  <button class="nav-btn" id="tab-btn-2" onclick="switchTab(2)">
+    <span>📄 2. Folder 1 (Layout)</span>
+    <span class="badge-count" id="cnt-f1">0</span>
+  </button>
+  <button class="nav-btn" id="tab-btn-3" onclick="switchTab(3)">
+    <span>📊 3. Folder 2 (Table 1)</span>
+    <span class="badge-count" id="cnt-f2">0</span>
+  </button>
+  <button class="nav-btn" id="tab-btn-4" onclick="switchTab(4)">
+    <span>✅ 4. Folder 3 (Table 2)</span>
+    <span class="badge-count" id="cnt-f3">0</span>
+  </button>
+  <button class="nav-btn" id="tab-btn-5" onclick="switchTab(5)">
+    <span>📋 5. Table 3 (ባላንስ)</span>
+    <span class="badge-count" id="cnt-t3">0</span>
+  </button>
+  <button class="nav-btn" id="tab-btn-6" onclick="switchTab(6)">
+    <span>👤 6. Individual (እላፊ)</span>
+    <span class="badge-count" id="cnt-ind">0</span>
+  </button>
+  <button class="nav-btn" id="tab-btn-7" onclick="switchTab(7)">
+    <span>📤 7. ለባለቤቱ (3 PDF)</span>
+    <span class="badge-count">3</span>
+  </button>
+</div>
+
+<!-- STICKY PHOTO-SPLIT VIEWER (1-10 PAGES) -->
+<div style="padding: 0 12px;">
+  <div class="photo-viewer-box" id="photoViewerBox">
+    <div class="photo-toolbar">
+      <div id="pageButtonsRow" style="display:flex; gap:4px; flex-wrap:wrap;"></div>
+      <div style="display:flex; gap:4px;">
+        <button onclick="zoomPhoto(0.25)">🔍 +</button>
+        <button onclick="zoomPhoto(-0.25)">🔍 -</button>
+        <button onclick="resetZoom()">100%</button>
+        <button style="background:#dc2626;" onclick="togglePhotoViewer()">✕</button>
+      </div>
+    </div>
+    <div class="photo-scroll-frame">
+      <img id="activePhotoImg" src="" alt="የወረቀት ፎቶ">
     </div>
   </div>
-  <div style="display:flex; gap:8px; margin-top:10px;">
-    <input type="date" id="workDate" style="margin:0; background:#fff; color:#0f172a; padding:8px;">
-    <button class="btn btn-amber" style="margin:0; width:auto; padding:8px 14px; white-space:nowrap;" onclick="window.print()">🖨️ Print / PDF</button>
-  </div>
 </div>
 
-<div class="nav no-print">
-  <button class="tab-btn active" id="btn-tab1" onclick="showTab('tab1')"><span>📥 1. መረጃ ማስገቢያ (Input Tools)</span><span class="badge" id="cnt-all">0</span></button>
-  <button class="tab-btn" id="btn-tab2" onclick="showTab('tab2')"><span>📄 2. Folder 1 (የወረቀቱ Layout)</span><span class="badge" id="cnt-f1">0</span></button>
-  <button class="tab-btn" id="btn-tab3" onclick="showTab('tab3')"><span>📊 3. Folder 2 (Table 1 - Data)</span><span class="badge" id="cnt-f2">0</span></button>
-  <button class="tab-btn" id="btn-tab4" onclick="showTab('tab4')"><span>✅ 4. Folder 3 (Table 2 - ሂሳብና ምልክት)</span><span class="badge" id="cnt-f3">0</span></button>
-  <button class="tab-btn" id="btn-tab5" onclick="showTab('tab5')"><span>📋 5. Table 3 (የቀኑ ባላንስ &amp; ወጪ)</span><span class="badge" id="cnt-t3">0</span></button>
-  <button class="tab-btn" id="btn-tab6" onclick="showTab('tab6')"><span>👤 6. Individual Balance (እላፊ ብር)</span><span class="badge" id="cnt-ind">0</span></button>
-  <button class="tab-btn" id="btn-tab7" onclick="showTab('tab7')"><span>📤 7. ለባለቤቱ የሚላኩ (3 Outputs)</span><span class="badge">PDF</span></button>
-</div>
-
-<!-- TAB 1: INPUT -->
-<div class="section active" id="tab1">
+<!-- TAB 1: PHOTO-SPLIT QUICK TAP + 6 INPUT TOOLS -->
+<div class="section active" id="sec-1">
   <div class="card">
-    <h2>💬 SMS / Text Paste (የወረቀት ዝርዝር እዚህ ለጥፍ)</h2>
-    <textarea id="pasteBox" placeholder="1 | መሀመድ ሀሰን | Ethio Card | 19726 | ከፍሏል | ..."></textarea>
-    <button class="btn btn-primary" onclick="parsePasteText()">⚡ ጽሑፉን ወደ ሰንጠረዥ ቀይር (Auto-Sync)</button>
+    <h2>⚡ ፎቶውን ከላይ እያየህ በ1 ንክኪ መሙያ (Quick Tap Entry)</h2>
+    
+    <input type="file" id="galleryInput" accept="image/*" multiple style="display:none" onchange="handlePhotos(this.files)">
+    <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none" onchange="handlePhotos(this.files)">
+    
+    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-bottom:10px;">
+      <button class="btn-secondary" style="background:#fef3c7; border-color:#f59e0b;" onclick="document.getElementById('galleryInput').click()">
+        🖼️ Gallery (1–10 ገጽ ፎቶ)
+      </button>
+      <button class="btn-secondary" onclick="document.getElementById('cameraInput').click()">
+        📷 Camera ፎቶ አንሳ
+      </button>
+    </div>
+
+    <!-- Frequent Customer Quick Chips -->
+    <div class="chip-group-title">1. የደንበኛ ስም በ1 ንክኪ ምረጥ (ወይም ከታች ጻፍ)፦</div>
+    <div class="chip-row" id="customerChips"></div>
+
+    <!-- Product Type Quick Chips -->
+    <div class="chip-group-title">2. የምርት / አገልግሎት ዓይነት፦</div>
+    <div class="chip-row" id="productChips">
+      <span class="chip selected" onclick="selectProduct(this, 'Ethio Card')">Ethio Card</span>
+      <span class="chip" onclick="selectProduct(this, 'Safari Card')">Safari Card</span>
+      <span class="chip" onclick="selectProduct(this, 'Safari Online (Sefe)')">Safari Online (Sefe)</span>
+      <span class="chip" onclick="selectProduct(this, 'M-Pesa')">M-Pesa</span>
+      <span class="chip" onclick="selectProduct(this, 'EVD')">EVD</span>
+      <span class="chip" onclick="selectProduct(this, 'የሱቅ ወጪ (endris seid ow)')">የሱቅ ወጪ (ow)</span>
+    </div>
+
+    <!-- Card Denomination Quick Calculator -->
+    <div class="denom-box">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size:12px; font-weight:800; color:#064e3b;">🧮 የካርድ ብዛት መቁጠሪያ (ራሱ ያባዛል)፦</span>
+        <span style="font-size:11px; font-weight:700; color:#047857;" id="calcBreakdownText">0 ብር</span>
+      </div>
+      <div class="denom-grid">
+        <div class="denom-item"><label>ባለ 10</label><input type="number" id="d10" placeholder="0" oninput="calcCardSum()"></div>
+        <div class="denom-item"><label>ባለ 15</label><input type="number" id="d15" placeholder="0" oninput="calcCardSum()"></div>
+        <div class="denom-item"><label>ባለ 25</label><input type="number" id="d25" placeholder="0" oninput="calcCardSum()"></div>
+        <div class="denom-item"><label>ባለ 50</label><input type="number" id="d50" placeholder="0" oninput="calcCardSum()"></div>
+        <div class="denom-item"><label>ባለ 100</label><input type="number" id="d100" placeholder="0" oninput="calcCardSum()"></div>
+      </div>
+      <div style="display:flex; gap:6px; margin-top:6px; align-items:center;">
+        <span style="font-size:11px; font-weight:700;">ቅናሽ (-):</span>
+        <input type="number" id="dDiscount" placeholder="0" style="width:80px; padding:5px; border-radius:6px; border:1px solid #6ee7b7;" oninput="calcCardSum()">
+        <button style="background:#064e3b; color:white; border:none; padding:6px 10px; border-radius:6px; font-size:11px; font-weight:700; margin-left:auto;" onclick="clearDenoms()">አጽዳ</button>
+      </div>
+    </div>
+
+    <!-- Entry Fields -->
+    <div class="form-grid">
+      <div>
+        <label style="font-size:11px; font-weight:700;">ገጽ ቁጥር (Page)</label>
+        <input type="number" id="inPage" value="1" min="1" max="10">
+      </div>
+      <div>
+        <label style="font-size:11px; font-weight:700;">ተራ ቁጥር (ተ.ቁ)</label>
+        <input type="number" id="inNo" value="1" min="1">
+      </div>
+      <div>
+        <label style="font-size:11px; font-weight:700;">ወረቀቱ ላይ የተጻፈ ስም</label>
+        <input type="text" id="inRawName" placeholder="ለምሳሌ፡ መሀመድ ሰኢድ">
+      </div>
+      <div>
+        <label style="font-size:11px; font-weight:700;">የሚመዘገብበት ስም (ባዶ ከሆነ ራሱ ይወስዳል)</label>
+        <input type="text" id="inCleanName" placeholder="ትክክለኛ ስም">
+      </div>
+      <div>
+        <label style="font-size:11px; font-weight:700;">ጠቅላላ ብር (ድምር)</label>
+        <input type="number" id="inAmount" placeholder="0" style="font-weight:800; font-size:15px;">
+      </div>
+      <div>
+        <label style="font-size:11px; font-weight:700;">ማብራሪያ / ባንክ / ዝርዝር</label>
+        <input type="text" id="inNote" placeholder="CBE / ቀሪ / ቤንዚን...">
+      </div>
+    </div>
+
+    <!-- Status Quick Chips -->
+    <div class="chip-group-title">3. የክፍያ ሁኔታ በ1 ንክኪ ምረጥ፦</div>
+    <div class="chip-row" id="statusChips">
+      <span class="chip status-paid selected" onclick="selectStatus(this, 'ከፍሏል')">✓✓ ከፍሏል (Paid)</span>
+      <span class="chip status-unpaid" onclick="selectStatus(this, 'አልከፈለም')">✓ አልከፈለም (Credit)</span>
+      <span class="chip status-safari" onclick="selectStatus(this, 'Safari (✓)')">✓ Safari ልዩ ህግ</span>
+      <span class="chip" style="background:#fef9c3; border-color:#eab308;" onclick="selectStatus(this, 'ይጣራል (?)')">? ይጣራል</span>
+    </div>
+
+    <button class="btn-primary" onclick="addEntryFromForm()">➕ መዝግብና Auto-Sync አድርግ (F1 ↔ F2 ↔ F3)</button>
+
     <div class="btn-row">
-      <button class="btn btn-amber" onclick="loadSample()">🧪 የሙከራ ዳታ አሳይ</button>
-      <button class="btn btn-red" onclick="clearAll()">🗑️ የዛሬን ዳታ አጽዳ</button>
+      <button class="btn-secondary" style="margin:0; flex:1;" onclick="startHybridVoice()">🎤 Hybrid Voice (ድምፅ)</button>
+      <button class="btn-secondary" style="margin:0; flex:1;" onclick="document.getElementById('excelInput').click()">📂 Excel / CSV Import</button>
+      <input type="file" id="excelInput" accept=".csv,.txt" style="display:none" onchange="importCSV(this.files[0])">
     </div>
+    <div id="voiceFeedback" style="font-size:12px; color:#047857; font-weight:700; margin-top:6px;"></div>
   </div>
 
+  <!-- SMS / Bulk Text Paste Box -->
   <div class="card">
-    <h2>🎤 Hybrid Voice &amp; ✍️ በእጅ መመዝገቢያ</h2>
-    <button class="btn" id="voiceBtn" onclick="toggleVoice()">🎤 በድምፅ መዝግብ (አማርኛ / English)</button>
-    <div id="voiceStatus" style="font-size:12px; color:#059669; margin-bottom:8px; font-weight:700;"></div>
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-      <input type="number" id="mPage" value="1" placeholder="ገጽ (Page)">
-      <input type="text" id="mRawName" placeholder="ወረቀት ላይ የተጻፈ ስም">
-      <input type="text" id="mRegName" placeholder="የሚመዘገብበት ስም (ባዶ ከሆነ ራሱ)">
-      <select id="mItem">
-        <option value="Ethio Card">Ethio Card</option>
-        <option value="Safari Card">Safari Card</option>
-        <option value="Safari Online (Sefe)">Safari Online (Sefe)</option>
-        <option value="M-Pesa">M-Pesa</option>
-        <option value="EVD">EVD</option>
-        <option value="የሱቅ ወጪ (endris seid ow)">የሱቅ ወጪ (endris seid ow)</option>
-      </select>
-      <input type="number" id="mAmount" placeholder="ጠቅላላ ብር">
-      <select id="mStatus">
-        <option value="ከፍሏል">ከፍሏል (✓✓)</option>
-        <option value="አልከፈለም">አልከፈለም (✓)</option>
-        <option value="Safari (✓)">Safari ልዩ ህግ (✓)</option>
-        <option value="ይጣራል">ይጣራል (?)</option>
-      </select>
-    </div>
-    <input type="text" id="mNote" placeholder="ማብራሪያ (CBE / ቤንዚን / 10-200...)">
-    <button class="btn btn-primary" onclick="addManual()">➕ መዝግብና Auto-Sync አድርግ</button>
-  </div>
-
-  <div class="card">
-    <h2>🖼️ ገጽ ፎቶዎች (1–10 ገጽ) &amp; Excel CSV</h2>
-    <input type="file" id="galleryInput" accept="image/*" multiple onchange="previewPhotos(event)">
-    <div id="photoPreview" style="display:flex; gap:8px; overflow-x:auto; margin-bottom:10px;"></div>
+    <h2>💬 SMS / የጽሑፍ ዝርዝር መለጠፊያ (Bulk Paste)</h2>
+    <textarea id="bulkTextInput" rows="4" placeholder="1 | መሀመድ ሰኢድ | Ethio Card | 39207 | አልከፈለም | 10-300..."></textarea>
+    <button class="btn-primary" onclick="parseBulkText()">⚡ ጽሑፉን ወደ ሰንጠረዥ ቀይር (Auto-Sync)</button>
     <div class="btn-row">
-      <button class="btn" onclick="document.getElementById('csvInput').click()">📂 Excel / CSV Import</button>
-      <button class="btn btn-primary" onclick="exportCSV()">⬇️ Excel / CSV Export</button>
+      <button class="btn-warn" onclick="exportCSV()">⬇️ Excel / CSV Export</button>
+      <button class="btn-danger" onclick="clearTodayData()">🗑️ የዛሬን ዳታ አጽዳ</button>
     </div>
-    <input type="file" id="csvInput" accept=".csv,.txt" style="display:none" onchange="importCSV(event)">
   </div>
 </div>
 
-<!-- TAB 2: F1 LAYOUT -->
-<div class="section" id="tab2">
+<!-- TAB 2: FOLDER 1 (ORIGINAL 3-COLUMN PAPER LAYOUT) -->
+<div class="section" id="sec-2">
   <div class="card">
-    <h2>📄 Folder 1: የወረቀቱ Layout (ባለ 3-አምድ የገጽ አቀማመጥ)</h2>
-    <p style="font-size:12px; color:#475569;">በየገጹ ተራ ቁጥር 1 ብሎ ይጀምራል፤ ምልክቶችን ከ Folder 3 በራሱ ይወስዳል።</p>
-    <div id="f1Container"></div>
+    <h2>📄 Folder 1 — የወረቀቱ ትክክለኛ ባለ 3-አምድ Layout (F1)</h2>
+    <p style="font-size:12px; color:var(--muted); margin-top:0;">ገጾቹ ወደ ጎን ይደረደራሉ፤ በአዲስ ገጽ ላይ ተራ ቁጥር 1 ብሎ ይጀምራል። ማንኛውንም ጽሑፍ ነክተህ ማረም ትችላለህ።</p>
+    <div class="f1-pages-horizontal" id="f1Container"></div>
   </div>
 </div>
 
-<!-- TAB 3: F2 TABLE 1 -->
-<div class="section" id="tab3">
+<!-- TAB 3: FOLDER 2 (TABLE 1 - DATA COLLECTOR) -->
+<div class="section" id="sec-3">
   <div class="card">
-    <h2>📊 Folder 2 (Table 1): Data Collector &amp; Organizer (Editable)</h2>
+    <h2>📊 Folder 2 (Table 1) — ዋናው የመረጃ መሰብሰቢያ ሰንጠረዥ</h2>
+    <p style="font-size:12px; color:var(--muted); margin-top:0;">ሰንጠረዡን ነክተህ ስታርም ሌሎቹ ሰንጠረዦች በራሳቸው ይስተካከላሉ።</p>
     <div class="table-wrap">
       <table>
         <thead>
-          <tr><th>ገጽ</th><th>ተ.ቁ</th><th>ስም የተጻፈው</th><th>የሚመዘገብበት ስም</th><th>Item</th><th>ድምር ብር</th><th>ክፍያ / ማብራሪያ</th><th>አጥፋ</th></tr>
+          <tr>
+            <th>ገጽ</th><th>ተ.ቁ</th><th>የተጻፈ ስም</th><th>የሚመዘገብበት ስም</th>
+            <th>Item</th><th>ብዛት/ዝርዝር</th><th>ድምር (ብር)</th><th>ክፍያ</th><th>አጥፋ</th>
+          </tr>
         </thead>
         <tbody id="f2Body"></tbody>
       </table>
@@ -151,15 +407,18 @@
   </div>
 </div>
 
-<!-- TAB 4: F3 TABLE 2 -->
-<div class="section" id="tab4">
+<!-- TAB 4: FOLDER 3 (TABLE 2 - CALCULATED & MARKED) -->
+<div class="section" id="sec-4">
   <div class="card">
-    <h2>✅ Folder 3 (Table 2): ሂሳቡ ተሰርቶ ምልክት የተቀመጠበት (Editable)</h2>
-    <p style="font-size:12px; color:#475569;">✓✓ = ተከፍሏል | ✓ = አልተከፈለም / Safari ልዩ ህግ | ? = ይጣራል (ማንኛውንም ሴል ጠቅ አድርገህ ማረም ትችላለህ)</p>
+    <h2>✅ Folder 3 (Table 2) — ሂሳቡ ተሰርቶ ምልክት የተቀመጠበት</h2>
+    <p style="font-size:12px; color:var(--muted); margin-top:0;">✓✓ = ተከፍሏል | ✓ = አልተከፈለም / Safari ልዩ ህግ | ? = ይጣራል (Editable)</p>
     <div class="table-wrap">
       <table>
         <thead>
-          <tr><th>ገጽ</th><th>ተ.ቁ</th><th>የሚመዘገብበት ስም</th><th>Item</th><th>ብር</th><th>ሁኔታ</th><th>ምርመራ</th><th>ማብራሪያ</th></tr>
+          <tr>
+            <th>ገጽ</th><th>ተ.ቁ</th><th>ስም</th><th>Item</th>
+            <th>የወሰደው</th><th>የከፈለው</th><th>ምርመራ</th><th>ማብራሪያ</th>
+          </tr>
         </thead>
         <tbody id="f3Body"></tbody>
       </table>
@@ -167,34 +426,47 @@
   </div>
 </div>
 
-<!-- TAB 5: TABLE 3 -->
-<div class="section" id="tab5">
+<!-- TAB 5: TABLE 3 (DAILY SUMMARY & SHOP EXPENSES) -->
+<div class="section" id="sec-5">
   <div class="card">
-    <h2>📋 Table 3: የቀኑ የሁሉም ሰው ማጠቃለያ ባላንስ &amp; የሱቅ ወጪዎች</h2>
+    <h2>📋 Table 3 — የቀኑ የሁሉም ደንበኞች ማጠቃለያ ባላንስ</h2>
     <div class="table-wrap">
       <table>
         <thead>
-          <tr><th>ተ.ቁ</th><th>ስም</th><th>የወሰደው</th><th>የከፈለው</th><th>Balance (ቀሪ)</th></tr>
+          <tr>
+            <th>ተ.ቁ</th><th>የደንበኛ ስም</th><th>ዛሬ የወሰደው</th><th>ዛሬ የከፈለው</th><th>የቀን Balance</th>
+          </tr>
         </thead>
         <tbody id="t3Body"></tbody>
       </table>
     </div>
-    <div class="expense-box">
-      <strong>🟡 የሱቅ ወጪዎች (endris seid ow):</strong> <span id="expenseTotal" style="font-size:16px; font-weight:800;">0</span> ብር
-      <div id="expenseList" style="font-size:13px; margin-top:6px;"></div>
-    </div>
   </div>
-</div>
-
-<!-- TAB 6: INDIVIDUAL BALANCE -->
-<div class="section" id="tab6">
-  <div class="card">
-    <h2>👤 Individual Balance: የእያንዳንዱ ግለሰብ ተከታታይ ባላንስ &amp; እላፊ ብር</h2>
-    <div id="overLimitAlerts"></div>
+  <div class="card" style="background:#fefce8; border-color:#facc15;">
+    <h2 style="color:#854d0e;">🧾 የሱቅ ወጪዎች (endris seid ow)</h2>
     <div class="table-wrap">
       <table>
         <thead>
-          <tr><th>ስም</th><th>የድሮ ባላንስ</th><th>ዛሬ የወሰደው</th><th>ዛሬ የከፈለው</th><th>አዲስ Cumulative</th><th>Credit Limit (ገደብ)</th><th>ሁኔታ</th></tr>
+          <tr><th>ተ.ቁ</th><th>ምክንያት</th><th>ብር</th><th>ማብራሪያ</th></tr>
+        </thead>
+        <tbody id="expBody"></tbody>
+      </table>
+    </div>
+    <div id="expTotalBox" style="font-weight:900; font-size:14px; color:#854d0e; margin-top:8px;">ጠቅላላ ወጪ፡ 0 ብር</div>
+  </div>
+</div>
+
+<!-- TAB 6: INDIVIDUAL BALANCE & OVER-LIMIT ALERT -->
+<div class="section" id="sec-6">
+  <div class="card">
+    <h2>👤 Individual Balance — የእያንዳንዱ ግለሰብ ተከታታይ ሂሳብ እና እላፊ ብር</h2>
+    <p style="font-size:12px; color:var(--muted); margin-top:0;">የዱቤ ገደብ (Credit Limit) ስትሞላ ከገደቡ በላይ <b>እላፊ ብር</b> የሄደበትን በቀይ ያሳያል።</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ስም</th><th>የድሮ ባላንስ</th><th>ዛሬ የወሰደው</th><th>ዛሬ የከፈለው</th>
+            <th>አዲስ Balance</th><th>Credit Limit (ገደብ)</th><th>ሁኔታ</th>
+          </tr>
         </thead>
         <tbody id="indBody"></tbody>
       </table>
@@ -202,484 +474,593 @@
   </div>
 </div>
 
-<!-- TAB 7: OWNER 3 OUTPUTS -->
-<div class="section" id="tab7">
+<!-- TAB 7: OWNER 3 EXPORTS -->
+<div class="section" id="sec-7">
   <div class="card">
     <h2>📤 ለባለቤቱ የሚላኩ 3 ንፁህ ውጤቶች (Owner Export Pack)</h2>
-    <div class="btn-row" style="margin-bottom:12px;">
-      <button class="btn btn-primary" onclick="renderOwnerView(1)">1️⃣ የጠራው ሙሉ እንቅስቃሴ</button>
-      <button class="btn btn-amber" onclick="renderOwnerView(2)">2️⃣ ምልክት የተደረገበት</button>
-      <button class="btn btn-red" onclick="renderOwnerView(3)">3️⃣ (?) የሚጣሩት ብቻ</button>
-    </div>
-    <div id="ownerOutputBox"></div>
+    <button class="btn-primary" onclick="prepareOwnerPrint(1)">1️⃣ በወረቀቱ Layout ልክ የጠራው ሙሉ የቀን እንቅስቃሴ (Print/PDF)</button>
+    <button class="btn-primary" style="background:#047857;" onclick="prepareOwnerPrint(2)">2️⃣ ምልክት (✓✓, ✓, ?) የተደረገበት ሙሉ እንቅስቃሴ (Print/PDF)</button>
+    <button class="btn-primary" style="background:#d97706;" onclick="prepareOwnerPrint(3)">3️⃣ '?' ምልክት ያላቸውን (የሚጣሩትን) ብቻ አውጣ (Print/PDF)</button>
+  </div>
+  <div class="card" id="ownerPreviewCard" style="display:none;">
+    <h2 id="ownerPreviewTitle">ውጤት</h2>
+    <div id="ownerPreviewContent"></div>
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
-
 <script>
-let records = [];
-let oldBalances = {};
-let creditLimits = {};
+  let entries = JSON.parse(localStorage.getItem('keruh_card_entries_v34') || '[]');
+  let customerMeta = JSON.parse(localStorage.getItem('keruh_card_meta_v34') || '{}');
+  let uploadedPhotos = [];
+  let currentPhotoIdx = 0;
+  let currentZoom = 1;
+  let selectedProduct = 'Ethio Card';
+  let selectedStatus = 'ከፍሏል';
 
-document.getElementById('workDate').valueAsDate = new Date();
+  const defaultCustomers = [
+    'ችርቻሮ ካርድ', 'መሀመድ ሰኢድ', 'አብዱረዛቅ', 'ሀሰን አብዱረዛቅ',
+    'መሀመድ አህመድ', 'ረህማ ኢሳ', 'የሱፍ አሊም', 'ፈትያ አህመድ',
+    'ዘቢባ ሀሰን', 'ወርቁ ጌታቸው', 'መሀመድ ጀማል', 'መሀመድ ሙባረክ', 'የሰፈር ሱቅ'
+  ];
 
-function notify(msg) {
-  const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.style.display = 'block';
-  setTimeout(() => { t.style.display = 'none'; }, 3000);
-}
+  const aliasMap = {
+    'sefe': 'Safari Online (Sefe)',
+    'safari': 'Safari Card',
+    'ethio': 'Ethio Card',
+    'mpesa': 'M-Pesa',
+    'evd': 'EVD',
+    'ow': 'የሱቅ ወጪ (endris seid ow)',
+    'endris seid ow': 'የሱቅ ወጪ (endris seid ow)'
+  };
 
-function showTab(id) {
-  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById(id).classList.add('active');
-  document.getElementById('btn-' + id).classList.add('active');
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
+  document.getElementById('workDate').valueAsDate = new Date();
 
-function normalizeName(raw) {
-  if (!raw) return 'ችርቻሮ ካርድ';
-  const s = raw.trim();
-  const low = s.toLowerCase();
-  if (low === 'sefe' || low === 'safari') return 'Safari Online (Sefe)';
-  if (low.includes('walk') || s === 'ካርድ' || s === 'ችርቻሮ') return 'ችርቻሮ ካርድ';
-  return s;
-}
-
-function getMark(status, item, note) {
-  const st = (status || '').trim();
-  const it = (item || '').toLowerCase();
-  const nt = (note || '').toLowerCase();
-  if (it.includes('safari online') || st.includes('safari')) return '✓';
-  if (st.includes('?') || st.includes('ይጣራ') || nt.includes('ይጣራ')) return '?';
-  if (st.includes('አልከፈለ') || st === '✓') return '✓';
-  if (st.includes('ከፍሏል') || st.includes('ተከፈለ') || st.includes('ገባ') || st.includes('ተላከ') || st === '✓✓') return '✓✓';
-  return '?';
-}
-
-function parsePasteText() {
-  const txt = document.getElementById('pasteBox').value;
-  if (!txt || !txt.trim()) {
-    notify('⚠️ እባክህ መጀመሪያ ጽሑፉን እዚህ ሳጥን ውስጥ ለጥፍ (Paste)!');
-    return;
+  function renderCustomerChips() {
+    const names = Array.from(new Set([...defaultCustomers, ...entries.map(e => e.cleanName)]));
+    const box = document.getElementById('customerChips');
+    box.innerHTML = names.map(n => 
+      `<span class="chip" onclick="pickCustomer('${n.replace(/'/g, "\'")}')">${n}</span>`
+    ).join('');
   }
-  const lines = txt.split(/\r?\n/);
-  let currentPage = 1;
-  let added = 0;
 
-  lines.forEach(line => {
-    const clean = line.trim();
-    if (!clean) return;
-    const pageMatch = clean.match(/ገጽ\s*(\d+)/i) || clean.match(/page\s*(\d+)/i);
-    if (pageMatch) {
-      currentPage = parseInt(pageMatch[1], 10) || currentPage;
+  function pickCustomer(name) {
+    document.getElementById('inRawName').value = name;
+    document.getElementById('inCleanName').value = name;
+    if (name === 'ችርቻሮ ካርድ') {
+      selectStatusByVal('ከፍሏል');
+    }
+  }
+
+  function selectProduct(el, prod) {
+    document.querySelectorAll('#productChips .chip').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    selectedProduct = prod;
+  }
+
+  function selectStatus(el, st) {
+    document.querySelectorAll('#statusChips .chip').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    selectedStatus = st;
+  }
+
+  function selectStatusByVal(st) {
+    selectedStatus = st;
+    document.querySelectorAll('#statusChips .chip').forEach(c => {
+      c.classList.toggle('selected', c.innerText.includes(st));
+    });
+  }
+
+  function calcCardSum() {
+    const q10 = Number(document.getElementById('d10').value || 0);
+    const q15 = Number(document.getElementById('d15').value || 0);
+    const q25 = Number(document.getElementById('d25').value || 0);
+    const q50 = Number(document.getElementById('d50').value || 0);
+    const q100 = Number(document.getElementById('d100').value || 0);
+    const disc = Number(document.getElementById('dDiscount').value || 0);
+
+    // Standard Ethiopian distributor discount rate or face value minus explicit discount
+    const gross = (q10 * 10) + (q15 * 15) + (q25 * 25) + (q50 * 50) + (q100 * 100);
+    const net = Math.max(0, gross - disc);
+    let parts = [];
+    if (q10) parts.push(`10-${q10}`);
+    if (q15) parts.push(`15-${q15}`);
+    if (q25) parts.push(`25-${q25}`);
+    if (q50) parts.push(`50-${q50}`);
+    if (q100) parts.push(`100-${q100}`);
+    if (disc) parts.push(`(-${disc})`);
+
+    document.getElementById('calcBreakdownText').innerText = `${gross.toLocaleString()} - ${disc} = ${net.toLocaleString()} ብር`;
+    if (gross > 0) {
+      document.getElementById('inAmount').value = net;
+      document.getElementById('inNote').value = parts.join(', ');
+    }
+  }
+
+  function clearDenoms() {
+    ['d10','d15','d25','d50','d100','dDiscount'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('calcBreakdownText').innerText = '0 ብር';
+  }
+
+  function handlePhotos(files) {
+    if (!files || !files.length) return;
+    const list = Array.from(files).slice(0, 10);
+    uploadedPhotos = [];
+    let loaded = 0;
+    list.forEach((f, idx) => {
+      const reader = new FileReader();
+      reader.onload = e => {
+        uploadedPhotos[idx] = { name: `ገጽ ${idx + 1}`, url: e.target.result };
+        loaded++;
+        if (loaded === list.length) {
+          currentPhotoIdx = 0;
+          showPhotoViewer();
+        }
+      };
+      reader.readAsDataURL(f);
+    });
+  }
+
+  function showPhotoViewer() {
+    if (!uploadedPhotos.length) return;
+    const box = document.getElementById('photoViewerBox');
+    box.classList.add('visible');
+    const row = document.getElementById('pageButtonsRow');
+    row.innerHTML = uploadedPhotos.map((p, i) =>
+      `<button class="${i === currentPhotoIdx ? 'active-pg' : ''}" onclick="selectPhotoPage(${i})">${p.name}</button>`
+    ).join('');
+    document.getElementById('activePhotoImg').src = uploadedPhotos[currentPhotoIdx].url;
+    document.getElementById('inPage').value = currentPhotoIdx + 1;
+    resetZoom();
+  }
+
+  function selectPhotoPage(i) {
+    currentPhotoIdx = i;
+    showPhotoViewer();
+  }
+
+  function togglePhotoViewer() {
+    const box = document.getElementById('photoViewerBox');
+    if (!uploadedPhotos.length && !box.classList.contains('visible')) {
+      document.getElementById('galleryInput').click();
       return;
     }
-    if (clean.startsWith('---') || clean.startsWith('===')) return;
+    box.classList.toggle('visible');
+  }
 
-    if (clean.includes('|')) {
-      const parts = clean.split('|').map(p => p.trim());
+  function zoomPhoto(delta) {
+    currentZoom = Math.min(3, Math.max(0.75, currentZoom + delta));
+    document.getElementById('activePhotoImg').style.transform = `scale(${currentZoom})`;
+  }
+
+  function resetZoom() {
+    currentZoom = 1;
+    document.getElementById('activePhotoImg').style.transform = 'scale(1)';
+  }
+
+  function normalizeItem(raw) {
+    const k = (raw || '').trim().toLowerCase();
+    return aliasMap[k] || raw || 'Ethio Card';
+  }
+
+  function getMark(status, item) {
+    if (item.includes('Safari Online') || status.includes('Safari')) return '✓';
+    if (status.includes('ይጣራል') || status.includes('?')) return '?';
+    if (status.includes('አልከፈለም')) return '✓';
+    return '✓✓';
+  }
+
+  function addEntryFromForm() {
+    const page = Number(document.getElementById('inPage').value || 1);
+    const no = Number(document.getElementById('inNo').value || 1);
+    const rawName = document.getElementById('inRawName').value.trim() || 'ችርቻሮ ካርድ';
+    const cleanName = document.getElementById('inCleanName').value.trim() || rawName;
+    const amount = Number(document.getElementById('inAmount').value || 0);
+    const note = document.getElementById('inNote').value.trim();
+
+    if (!amount) {
+      alert('እባክህ መጀመሪያ የብሩን መጠን አስገባ!');
+      return;
+    }
+
+    entries.push({
+      id: Date.now() + Math.random(),
+      date: document.getElementById('workDate').value,
+      page, no, rawName, cleanName,
+      item: selectedProduct,
+      amount,
+      status: selectedStatus,
+      note
+    });
+
+    // Auto-increment serial number for next rapid tap
+    document.getElementById('inNo').value = no + 1;
+    document.getElementById('inAmount').value = '';
+    document.getElementById('inNote').value = '';
+    clearDenoms();
+    syncAll();
+  }
+
+  function parseBulkText() {
+    const raw = document.getElementById('bulkTextInput').value.trim();
+    if (!raw) {
+      alert('እባክህ መጀመሪያ ጽሑፉን Paste አድርግ!');
+      return;
+    }
+    const lines = raw.split(/?
+/);
+    let currentPage = 1;
+    let added = 0;
+
+    lines.forEach(line => {
+      const l = line.trim();
+      if (!l) return;
+      const pgMatch = l.match(/ገጽ\s*(\d+)/);
+      if (pgMatch) {
+        currentPage = Number(pgMatch[1]);
+        return;
+      }
+      if (l.startsWith('---')) return;
+
+      const parts = l.split('|').map(p => p.trim());
       if (parts.length >= 4) {
-        const seq = parseInt(parts[0], 10) || (added + 1);
+        const no = Number(parts[0]) || (added + 1);
         const rawName = parts[1] || 'ችርቻሮ ካርድ';
-        let item = parts[2] || 'Ethio Card';
-        if (rawName.toLowerCase() === 'sefe') item = 'Safari Online (Sefe)';
-        const amtNum = parseFloat((parts[3] || '0').replace(/[^0-9.-]/g, '')) || 0;
+        const item = normalizeItem(parts[2]);
+        const amount = Number(String(parts[3]).replace(/[^0-9.-]/g, '')) || 0;
         const status = parts[4] || 'ከፍሏል';
         const note = parts[5] || '';
-        const regName = normalizeName(rawName);
-        const mark = getMark(status, item, note);
-
-        records.push({
-          id: Date.now() + Math.random(),
-          page: currentPage,
-          seq: seq,
-          rawName: rawName,
-          regName: regName,
-          item: item,
-          amount: amtNum,
-          status: status,
-          mark: mark,
-          note: note
-        });
-        added++;
-      }
-    } else {
-      const numMatch = clean.match(/(\d[\d,.]*)/);
-      if (numMatch) {
-        const amtNum = parseFloat(numMatch[1].replace(/,/g, '')) || 0;
-        const namePart = clean.replace(numMatch[0], '').replace(/[-|:]/g, ' ').trim() || 'ችርቻሮ ካርድ';
-        const isUnpaid = clean.includes('አልከፈለ');
-        const status = isUnpaid ? 'አልከፈለም' : 'ከፍሏል';
-        records.push({
-          id: Date.now() + Math.random(),
-          page: currentPage,
-          seq: added + 1,
-          rawName: namePart,
-          regName: normalizeName(namePart),
-          item: 'Ethio Card',
-          amount: amtNum,
-          status: status,
-          mark: getMark(status, 'Ethio Card', clean),
-          note: clean
-        });
-        added++;
-      }
-    }
-  });
-
-  if (added === 0) {
-    notify('⚠️ የሚነበብ መስመር አልተገኘም — እባክህ ቅርፁን አረጋግጥ');
-    return;
-  }
-
-  saveAndSync();
-  notify('✅ ' + added + ' መዝገቦች ወደ ሁሉም ሰንጠረዦች ተቀይረዋል!');
-  showTab('tab4');
-}
-
-function addManual() {
-  const page = parseInt(document.getElementById('mPage').value, 10) || 1;
-  const rawName = document.getElementById('mRawName').value.trim() || 'ችርቻሮ ካርድ';
-  const regInput = document.getElementById('mRegName').value.trim();
-  const regName = regInput ? regInput : normalizeName(rawName);
-  const item = document.getElementById('mItem').value;
-  const amount = parseFloat(document.getElementById('mAmount').value) || 0;
-  const status = document.getElementById('mStatus').value;
-  const note = document.getElementById('mNote').value.trim();
-
-  if (amount <= 0) {
-    notify('⚠️ እባክህ የብር መጠን አስገባ!');
-    return;
-  }
-
-  const pageItems = records.filter(r => r.page === page);
-  records.push({
-    id: Date.now() + Math.random(),
-    page: page,
-    seq: pageItems.length + 1,
-    rawName: rawName,
-    regName: regName,
-    item: item,
-    amount: amount,
-    status: status,
-    mark: getMark(status, item, note),
-    note: note
-  });
-
-  document.getElementById('mRawName').value = '';
-  document.getElementById('mRegName').value = '';
-  document.getElementById('mAmount').value = '';
-  document.getElementById('mNote').value = '';
-
-  saveAndSync();
-  notify('✅ ተመዝግቦ Auto-Sync ተደርጓል!');
-}
-
-function updateCell(idx, field, val) {
-  if (!records[idx]) return;
-  if (field === 'amount') {
-    records[idx].amount = parseFloat(val.replace(/[^0-9.-]/g, '')) || 0;
-  } else {
-    records[idx][field] = val.trim();
-    if (field === 'status' || field === 'item' || field === 'note') {
-      records[idx].mark = getMark(records[idx].status, records[idx].item, records[idx].note);
-    }
-  }
-  saveAndSync();
-}
-
-function deleteRow(idx) {
-  records.splice(idx, 1);
-  saveAndSync();
-  notify('🗑️ መስመሩ ተሰርዟል');
-}
-
-function saveAndSync() {
-  try {
-    localStorage.setItem('keruh_card_records', JSON.stringify(records));
-    localStorage.setItem('keruh_card_old', JSON.stringify(oldBalances));
-    localStorage.setItem('keruh_card_limits', JSON.stringify(creditLimits));
-  } catch (e) {}
-  renderAll();
-}
-
-function loadSaved() {
-  try {
-    const r = localStorage.getItem('keruh_card_records');
-    const o = localStorage.getItem('keruh_card_old');
-    const l = localStorage.getItem('keruh_card_limits');
-    if (r) records = JSON.parse(r);
-    if (o) oldBalances = JSON.parse(o);
-    if (l) creditLimits = JSON.parse(l);
-  } catch (e) {}
-  renderAll();
-}
-
-function renderAll() {
-  document.getElementById('cnt-all').textContent = records.length;
-  document.getElementById('cnt-f1').textContent = records.length;
-  document.getElementById('cnt-f2').textContent = records.length;
-  document.getElementById('cnt-f3').textContent = records.length;
-
-  // Render F1 (3-Column Page Layout)
-  const pages = [...new Set(records.map(r => r.page))].sort((a,b) => a - b);
-  let f1Html = '';
-  pages.forEach(p => {
-    const pRecs = records.filter(r => r.page === p);
-    const chunk = Math.ceil(pRecs.length / 3) || 1;
-    f1Html += `<div style="border:2px solid #064e3b; border-radius:12px; padding:10px; margin-bottom:14px; background:#f8fafc;">
-      <div style="font-weight:800; color:#064e3b; margin-bottom:8px;">📄 ገጽ ${p} (${pRecs.length} መዝገቦች)</div>
-      <div class="grid-3">`;
-    for (let c = 0; c < 3; c++) {
-      const slice = pRecs.slice(c * chunk, (c + 1) * chunk);
-      f1Html += `<div class="sheet-col">`;
-      slice.forEach(item => {
-        const cls = item.mark === '✓✓' ? 'mark-paid' : (item.mark === '?' ? 'mark-q' : 'mark-unpaid');
-        f1Html += `<div class="sheet-item">
-          <strong>${item.seq}. ${item.rawName}</strong> — ${item.amount.toLocaleString()} ብር
-          <span class="${cls}" style="float:right;">[${item.mark}]</span>
-          <div style="font-size:11px; color:#64748b;">${item.item} ${item.note ? '(' + item.note + ')' : ''}</div>
-        </div>`;
-      });
-      f1Html += `</div>`;
-    }
-    f1Html += `</div></div>`;
-  });
-  document.getElementById('f1Container').innerHTML = f1Html || '<p style="color:#64748b;">ገና ምንም መረጃ አልገባም።</p>';
-
-  // Render F2 (Table 1) & F3 (Table 2)
-  let f2Html = '';
-  let f3Html = '';
-  records.forEach((r, idx) => {
-    const cls = r.mark === '✓✓' ? 'mark-paid' : (r.mark === '?' ? 'mark-q' : 'mark-unpaid');
-    f2Html += `<tr>
-      <td>${r.page}</td>
-      <td>${r.seq}</td>
-      <td contenteditable="true" onblur="updateCell(${idx}, 'rawName', this.innerText)">${r.rawName}</td>
-      <td contenteditable="true" onblur="updateCell(${idx}, 'regName', this.innerText)">${r.regName}</td>
-      <td contenteditable="true" onblur="updateCell(${idx}, 'item', this.innerText)">${r.item}</td>
-      <td contenteditable="true" onblur="updateCell(${idx}, 'amount', this.innerText)">${r.amount}</td>
-      <td contenteditable="true" onblur="updateCell(${idx}, 'note', this.innerText)">${r.note}</td>
-      <td><button onclick="deleteRow(${idx})" style="background:#fee2e2; color:#dc2626; border:none; border-radius:6px; padding:4px 8px; font-weight:700;">✕</button></td>
-    </tr>`;
-
-    f3Html += `<tr>
-      <td>${r.page}</td>
-      <td>${r.seq}</td>
-      <td contenteditable="true" onblur="updateCell(${idx}, 'regName', this.innerText)">${r.regName}</td>
-      <td>${r.item}</td>
-      <td contenteditable="true" onblur="updateCell(${idx}, 'amount', this.innerText)">${r.amount.toLocaleString()}</td>
-      <td contenteditable="true" onblur="updateCell(${idx}, 'status', this.innerText)">${r.status}</td>
-      <td class="${cls}" contenteditable="true" onblur="updateCell(${idx}, 'mark', this.innerText)">${r.mark}</td>
-      <td contenteditable="true" onblur="updateCell(${idx}, 'note', this.innerText)">${r.note}</td>
-    </tr>`;
-  });
-  document.getElementById('f2Body').innerHTML = f2Html;
-  document.getElementById('f3Body').innerHTML = f3Html;
-
-  // Render Table 3 & Expenses & Individual Balance
-  const summary = {};
-  let expTotal = 0;
-  let expItems = [];
-
-  records.forEach(r => {
-    if (r.item.includes('ወጪ') || r.item.includes('endris')) {
-      expTotal += r.amount;
-      expItems.push(`${r.rawName}: ${r.amount.toLocaleString()} ብር`);
-      return;
-    }
-    if (r.mark === '✓' && r.item.toLowerCase().includes('safari')) {
-      return; // Safari special rule: marked ✓, excluded from balance
-    }
-    const name = r.regName || 'ችርቻሮ ካርድ';
-    if (!summary[name]) summary[name] = { taken: 0, paid: 0 };
-
-    const isPaymentOnly = (r.note || '').includes('ገባ') || (r.note || '').includes('ተመላሽ') || (r.note || '').includes('ተላከ');
-    if (r.mark === '✓✓') {
-      if (isPaymentOnly) {
-        summary[name].paid += r.amount;
-      } else {
-        summary[name].taken += r.amount;
-        summary[name].paid += r.amount;
-      }
-    } else {
-      summary[name].taken += r.amount;
-    }
-  });
-
-  const names = Object.keys(summary);
-  document.getElementById('cnt-t3').textContent = names.length;
-  document.getElementById('cnt-ind').textContent = names.length;
-
-  let t3Html = '';
-  let indHtml = '';
-  let alertHtml = '';
-
-  names.forEach((name, i) => {
-    const s = summary[name];
-    const dayBal = s.taken - s.paid;
-    t3Html += `<tr>
-      <td>${i + 1}</td>
-      <td><strong>${name}</strong></td>
-      <td>${s.taken.toLocaleString()}</td>
-      <td>${s.paid.toLocaleString()}</td>
-      <td style="font-weight:800; color:${dayBal > 0 ? '#dc2626' : '#059669'};">${dayBal.toLocaleString()}</td>
-    </tr>`;
-
-    if (name !== 'ችርቻሮ ካርድ') {
-      const oldB = oldBalances[name] || 0;
-      const limit = creditLimits[name] || 50000;
-      const cum = oldB + dayBal;
-      const over = cum > limit;
-      if (over) {
-        alertHtml += `<div class="alert-box">🚨 እላፊ ብር ማንቂያ: <u>${name}</u> ከተፈቀደው ገደብ (${limit.toLocaleString()}) በላይ ${(cum - limit).toLocaleString()} ብር እላፊ ወስዷል!</div>`;
-      }
-      indHtml += `<tr style="${over ? 'background:#fef2f2;' : ''}">
-        <td><strong>${name}</strong></td>
-        <td contenteditable="true" onblur="oldBalances['${name}']=parseFloat(this.innerText.replace(/[^0-9.-]/g,''))||0; saveAndSync();">${oldB.toLocaleString()}</td>
-        <td>${s.taken.toLocaleString()}</td>
-        <td>${s.paid.toLocaleString()}</td>
-        <td style="font-weight:800; color:${cum > 0 ? '#dc2626' : '#059669'};">${cum.toLocaleString()}</td>
-        <td contenteditable="true" onblur="creditLimits['${name}']=parseFloat(this.innerText.replace(/[^0-9.-]/g,''))||0; saveAndSync();">${limit.toLocaleString()}</td>
-        <td>${over ? '<span class="mark-q">🚨 እላፊ ሄዷል</span>' : '<span class="mark-paid">✅ በገደብ ውስጥ</span>'}</td>
-      </tr>`;
-    }
-  });
-
-  document.getElementById('t3Body').innerHTML = t3Html;
-  document.getElementById('indBody').innerHTML = indHtml;
-  document.getElementById('overLimitAlerts').innerHTML = alertHtml;
-  document.getElementById('expenseTotal').textContent = expTotal.toLocaleString();
-  document.getElementById('expenseList').textContent = expItems.join(' | ') || 'የተመዘገበ ወጪ የለም';
-  renderOwnerView(2);
-}
-
-function renderOwnerView(mode) {
-  let list = records;
-  let title = '2️⃣ በወረቀቱ Layout ሂሳቡ ተሰርቶ ምልክት የተደረገበት';
-  if (mode === 1) title = '1️⃣ በወረቀቱ Layout የተስተካከለውና የጠራው ሙሉ እንቅስቃሴ';
-  if (mode === 3) {
-    title = '3️⃣ (?) ምልክት ያላቸው — የሚጣሩት ብቻ';
-    list = records.filter(r => r.mark === '?');
-  }
-  let html = `<h3 style="color:#064e3b; font-size:15px;">${title} (${list.length})</h3>`;
-  list.forEach(r => {
-    html += `<div style="border-bottom:1px solid #e2e8f0; padding:6px 0; font-size:13px;">
-      <strong>[ገጽ ${r.page} - #${r.seq}] ${r.rawName}</strong> (${r.regName}) — <strong>${r.amount.toLocaleString()} ብር</strong>
-      ${mode !== 1 ? `<span style="float:right; font-weight:800;">[${r.mark}]</span>` : ''}
-      <div style="font-size:11px; color:#64748b;">${r.item} ${r.note ? '• ' + r.note : ''}</div>
-    </div>`;
-  });
-  document.getElementById('ownerOutputBox').innerHTML = html || '<p>ምንም መዝገብ የለም።</p>';
-}
-
-function loadSample() {
-  document.getElementById('pasteBox').value = `--- ገጽ 1 (28/03/19) ---
-1 | መሀመድ ሀሰን | Ethio Card | 19726 | ከፍሏል | 10-200, 15-200 (-108)
-2 | አብዱረዛቅ | Ethio Card | 36200 | አልከፈለም | 50-600 (-94)
-3 | ፈትያ አህመድ | Ethio Card | 149900 | አልከፈለም | ካርድ (-394)
---- ገጽ 4 (28/03/19) ---
-15 | መሀመድ ሙባረክ | Safari Online (Sefe) | 34503 | Safari (✓) | 34503 Sefe
-21 | ኢናያ ፋጡማ | የሱቅ ወጪ (endris seid ow) | 800 | ከፍሏል | ቤንዚን/ወጪ
-25 | ሙባረክ ኢብራሂም | Ethio Card | 9325 | ይጣራል | የሰፈር ሱቅ (?)`;
-  parsePasteText();
-}
-
-function clearAll() {
-  if (!confirm('የዛሬውን ዳታ በሙሉ ማጽዳት ትፈልጋለህ?')) return;
-  records = [];
-  saveAndSync();
-  notify('🗑️ ዳታው ጸድቷል');
-}
-
-function previewPhotos(e) {
-  const box = document.getElementById('photoPreview');
-  box.innerHTML = '';
-  Array.from(e.target.files).slice(0, 10).forEach((f, idx) => {
-    const img = document.createElement('img');
-    img.src = URL.createObjectURL(f);
-    img.style.height = '120px';
-    img.style.borderRadius = '8px';
-    img.style.border = '1px solid #94a3b8';
-    box.appendChild(img);
-  });
-  notify('🖼️ ' + Math.min(e.target.files.length, 10) + ' ገጽ ፎቶዎች ገብተዋል');
-}
-
-function exportCSV() {
-  let csv = 'Page,Seq,RawName,RegisteredName,Item,Amount,Status,Mark,Note\n';
-  records.forEach(r => {
-    csv += `${r.page},${r.seq},"${r.rawName}","${r.regName}","${r.item}",${r.amount},"${r.status}","${r.mark}","${r.note}"\n`;
-  });
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'KeRuh_Card_Sync_' + document.getElementById('workDate').value + '.csv';
-  a.click();
-}
-
-function importCSV(e) {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = function(ev) {
-    const lines = ev.target.result.split(/\r?\n/).slice(1);
-    lines.forEach(l => {
-      const cols = l.split(',');
-      if (cols.length >= 6) {
-        records.push({
-          id: Date.now() + Math.random(),
-          page: parseInt(cols[0]) || 1,
-          seq: parseInt(cols[1]) || 1,
-          rawName: (cols[2] || '').replace(/"/g, ''),
-          regName: (cols[3] || '').replace(/"/g, ''),
-          item: (cols[4] || 'Ethio Card').replace(/"/g, ''),
-          amount: parseFloat(cols[5]) || 0,
-          status: (cols[6] || 'ከፍሏል').replace(/"/g, ''),
-          mark: (cols[7] || '✓✓').replace(/"/g, ''),
-          note: (cols[8] || '').replace(/"/g, '')
-        });
+        if (amount > 0) {
+          entries.push({
+            id: Date.now() + Math.random(),
+            date: document.getElementById('workDate').value,
+            page: currentPage,
+            no, rawName, cleanName: rawName,
+            item, amount, status, note
+          });
+          added++;
+        }
       }
     });
-    saveAndSync();
-    notify('📂 Excel / CSV ፋይል በተሳካ ሁኔታ ገብቷል!');
-  };
-  reader.readAsText(file);
-}
 
-let recognition = null;
-function toggleVoice() {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) {
-    notify('⚠️ ይህ አሳሽ የድምፅ መቅጃ አይደግፍም');
-    return;
+    if (added > 0) {
+      syncAll();
+      switchTab(4);
+    } else {
+      alert('ትክክለኛ መስመር አልተገኘም። ቅርፁ: 1 | ስም | ምርት | ብር | ሁኔታ መሆኑን አረጋግጥ።');
+    }
   }
-  if (!recognition) {
-    recognition = new SR();
-    recognition.lang = 'am-ET';
-    recognition.onerror = () => {
-      recognition.lang = 'en-US';
+
+  function startHybridVoice() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      alert('ይህ ስልክ Voice Recognition አይደግፍም።');
+      return;
+    }
+    const rec = new SpeechRecognition();
+    rec.lang = 'am-ET';
+    rec.interimResults = false;
+    const fb = document.getElementById('voiceFeedback');
+    fb.innerText = '🎤 እያዳመጠ ነው... (ምሳሌ፡ "መሀመድ 50000 ከፈለ")';
+
+    rec.onerror = () => {
+      // Fallback to English/Hybrid recognition if am-ET is offline
+      const recEn = new SpeechRecognition();
+      recEn.lang = 'en-US';
+      recEn.onresult = ev => processVoiceResult(ev.results[0][0].transcript);
+      recEn.start();
     };
-    recognition.onresult = (event) => {
-      const speech = event.results[0][0].transcript;
-      document.getElementById('voiceStatus').textContent = '🎤 የተሰማ: ' + speech;
-      const numMatch = speech.match(/(\d[\d,.]*)/);
-      if (numMatch) {
-        document.getElementById('mAmount').value = numMatch[1].replace(/,/g, '');
-        document.getElementById('mRawName').value = speech.replace(numMatch[0], '').trim();
-      } else {
-        document.getElementById('mRawName').value = speech;
+    rec.onresult = ev => processVoiceResult(ev.results[0][0].transcript);
+    rec.start();
+  }
+
+  function processVoiceResult(txt) {
+    document.getElementById('voiceFeedback').innerText = `🗣️ የተሰማው: "${txt}"`;
+    const numMatch = txt.match(/(\d[\d,]*)/);
+    if (numMatch) {
+      document.getElementById('inAmount').value = numMatch[1].replace(/,/g, '');
+    }
+    if (txt.includes('አልከፈለም') || txt.toLowerCase().includes('unpaid')) {
+      selectStatusByVal('አልከፈለም');
+    } else if (txt.includes('ከፈለ') || txt.toLowerCase().includes('paid')) {
+      selectStatusByVal('ከፍሏል');
+    }
+    const cleanWord = txt.replace(/(\d[\d,]*)/g, '').replace(/ከፈለ|አልከፈለም|ብር|ሺህ/g, '').trim();
+    if (cleanWord) {
+      document.getElementById('inRawName').value = cleanWord;
+      document.getElementById('inCleanName').value = cleanWord;
+    }
+  }
+
+  function updateCell(idx, field, val) {
+    if (!entries[idx]) return;
+    if (field === 'amount') {
+      entries[idx][field] = Number(String(val).replace(/[^0-9.-]/g, '')) || 0;
+    } else {
+      entries[idx][field] = val.trim();
+      if (field === 'rawName') entries[idx].cleanName = val.trim();
+    }
+    syncAll(false);
+  }
+
+  function deleteEntry(idx) {
+    entries.splice(idx, 1);
+    syncAll();
+  }
+
+  function setCustomerMeta(name, field, val) {
+    if (!customerMeta[name]) customerMeta[name] = { oldBal: 0, limit: 0 };
+    customerMeta[name][field] = Number(val) || 0;
+    localStorage.setItem('keruh_card_meta_v34', JSON.stringify(customerMeta));
+    renderIndividual();
+  }
+
+  function syncAll(reRenderInputs = true) {
+    localStorage.setItem('keruh_card_entries_v34', JSON.stringify(entries));
+    if (reRenderInputs) renderCustomerChips();
+    renderF1();
+    renderF2();
+    renderF3();
+    renderTable3();
+    renderIndividual();
+    updateCounts();
+  }
+
+  function updateCounts() {
+    document.getElementById('cnt-all').innerText = entries.length;
+    document.getElementById('cnt-f1').innerText = entries.length;
+    document.getElementById('cnt-f2').innerText = entries.length;
+    document.getElementById('cnt-f3').innerText = entries.length;
+  }
+
+  function renderF1() {
+    const pages = {};
+    entries.forEach((e, idx) => {
+      if (!pages[e.page]) pages[e.page] = [];
+      pages[e.page].push({ ...e, idx });
+    });
+    const container = document.getElementById('f1Container');
+    const pageNums = Object.keys(pages).sort((a,b) => Number(a) - Number(b));
+    if (!pageNums.length) {
+      container.innerHTML = '<p style="font-size:12px; color:#6b7280;">ገና መረጃ አልገባም።</p>';
+      return;
+    }
+    container.innerHTML = pageNums.map(pg => {
+      const list = pages[pg];
+      const perCol = Math.ceil(list.length / 3) || 1;
+      const cols = [list.slice(0, perCol), list.slice(perCol, perCol*2), list.slice(perCol*2)];
+      return `
+        <div class="f1-page-sheet">
+          <div class="f1-page-header">
+            <span>📅 ${document.getElementById('workDate').value}</span>
+            <span>ገጽ ${pg}</span>
+          </div>
+          <div class="f1-3col">
+            ${cols.map(col => `
+              <div class="f1-col">
+                ${col.map(item => {
+                  const mk = getMark(item.status, item.item);
+                  const cls = mk === '✓✓' ? 'mark-paid' : (mk === '?' ? 'mark-check' : 'mark-unpaid');
+                  return `<div class="f1-entry" contenteditable="true" onblur="updateCell(${item.idx}, 'note', this.innerText)">
+                    <b>${item.no}. ${item.rawName}</b><br>
+                    ${item.amount.toLocaleString()} <span class="${cls}">${mk}</span><br>
+                    <span style="color:#4b5563;">${item.note || item.item}</span>
+                  </div>`;
+                }).join('')}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderF2() {
+    const body = document.getElementById('f2Body');
+    body.innerHTML = entries.map((e, idx) => `
+      <tr>
+        <td>${e.page}</td>
+        <td>${e.no}</td>
+        <td contenteditable="true" onblur="updateCell(${idx}, 'rawName', this.innerText)">${e.rawName}</td>
+        <td contenteditable="true" onblur="updateCell(${idx}, 'cleanName', this.innerText)">${e.cleanName}</td>
+        <td contenteditable="true" onblur="updateCell(${idx}, 'item', this.innerText)">${e.item}</td>
+        <td contenteditable="true" onblur="updateCell(${idx}, 'note', this.innerText)">${e.note}</td>
+        <td contenteditable="true" onblur="updateCell(${idx}, 'amount', this.innerText)">${e.amount.toLocaleString()}</td>
+        <td contenteditable="true" onblur="updateCell(${idx}, 'status', this.innerText)">${e.status}</td>
+        <td><button style="background:#fee2e2; color:#b91c1c; border:none; border-radius:4px; padding:3px 6px;" onclick="deleteEntry(${idx})">✕</button></td>
+      </tr>
+    `).join('');
+  }
+
+  function renderF3() {
+    const body = document.getElementById('f3Body');
+    body.innerHTML = entries.map((e, idx) => {
+      const mk = getMark(e.status, e.item);
+      const isSafariRule = e.item.includes('Safari Online') || e.status.includes('Safari');
+      const isPaid = !isSafariRule && e.status.includes('ከፍሏል');
+      const taken = isSafariRule ? 0 : e.amount;
+      const paid = isPaid ? e.amount : 0;
+      const cls = mk === '✓✓' ? 'mark-paid' : (mk === '?' ? 'mark-check' : 'mark-unpaid');
+      return `
+        <tr>
+          <td>${e.page}</td>
+          <td>${e.no}</td>
+          <td contenteditable="true" onblur="updateCell(${idx}, 'cleanName', this.innerText)">${e.cleanName}</td>
+          <td>${e.item}</td>
+          <td>${taken.toLocaleString()}</td>
+          <td>${paid.toLocaleString()}</td>
+          <td class="${cls}" contenteditable="true" onblur="updateCell(${idx}, 'status', this.innerText)">${mk} (${e.status})</td>
+          <td contenteditable="true" onblur="updateCell(${idx}, 'note', this.innerText)">${e.note}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function renderTable3() {
+    const summary = {};
+    const expenses = [];
+
+    entries.forEach(e => {
+      if (e.item.includes('የሱቅ ወጪ') || e.item.includes('ow')) {
+        expenses.push(e);
+        return;
       }
-    };
-  }
-  document.getElementById('voiceStatus').textContent = '🔴 እያዳመጠ ነው... ተናገር';
-  recognition.start();
-}
+      const isSafariRule = e.item.includes('Safari Online') || e.status.includes('Safari');
+      if (isSafariRule) return; // Safari rule: neither added nor subtracted
 
-loadSaved();
+      const name = e.cleanName;
+      if (!summary[name]) summary[name] = { taken: 0, paid: 0 };
+      summary[name].taken += e.amount;
+      if (e.status.includes('ከፍሏል')) {
+        summary[name].paid += e.amount;
+      }
+    });
+
+    const keys = Object.keys(summary);
+    document.getElementById('cnt-t3').innerText = keys.length;
+    document.getElementById('t3Body').innerHTML = keys.map((name, i) => {
+      const s = summary[name];
+      const bal = s.taken - s.paid;
+      return `
+        <tr>
+          <td>${i + 1}</td>
+          <td><b>${name}</b></td>
+          <td>${s.taken.toLocaleString()}</td>
+          <td>${s.paid.toLocaleString()}</td>
+          <td style="font-weight:800; color:${bal > 0 ? '#b91c1c' : '#15803d'};">${bal.toLocaleString()}</td>
+        </tr>
+      `;
+    }).join('');
+
+    let expSum = 0;
+    document.getElementById('expBody').innerHTML = expenses.map((ex, i) => {
+      expSum += ex.amount;
+      return `<tr><td>${i+1}</td><td>${ex.cleanName}</td><td>${ex.amount.toLocaleString()}</td><td>${ex.note}</td></tr>`;
+    }).join('');
+    document.getElementById('expTotalBox').innerText = `ጠቅላላ የሱቅ ወጪ (endris seid ow)፡ ${expSum.toLocaleString()} ብር`;
+  }
+
+  function renderIndividual() {
+    const summary = {};
+    entries.forEach(e => {
+      if (e.item.includes('የሱቅ ወጪ') || e.cleanName === 'ችርቻሮ ካርድ') return;
+      const isSafariRule = e.item.includes('Safari Online') || e.status.includes('Safari');
+      if (isSafariRule) return;
+
+      const name = e.cleanName;
+      if (!summary[name]) summary[name] = { taken: 0, paid: 0 };
+      summary[name].taken += e.amount;
+      if (e.status.includes('ከፍሏል')) summary[name].paid += e.amount;
+    });
+
+    const names = Object.keys(summary);
+    document.getElementById('cnt-ind').innerText = names.length;
+    document.getElementById('indBody').innerHTML = names.map(name => {
+      const meta = customerMeta[name] || { oldBal: 0, limit: 0 };
+      const s = summary[name];
+      const newBal = meta.oldBal + s.taken - s.paid;
+      const isOver = meta.limit > 0 && newBal > meta.limit;
+      const excess = isOver ? (newBal - meta.limit) : 0;
+      return `
+        <tr class="${isOver ? 'over-limit' : ''}">
+          <td><b>${name}</b></td>
+          <td contenteditable="true" onblur="setCustomerMeta('${name.replace(/'/g, "\'")}', 'oldBal', this.innerText)">${meta.oldBal}</td>
+          <td>${s.taken.toLocaleString()}</td>
+          <td>${s.paid.toLocaleString()}</td>
+          <td><b>${newBal.toLocaleString()}</b></td>
+          <td contenteditable="true" onblur="setCustomerMeta('${name.replace(/'/g, "\'")}', 'limit', this.innerText)">${meta.limit}</td>
+          <td>${isOver ? `🚨 እላፊ ${excess.toLocaleString()} ብር` : '✅ Normal'}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function prepareOwnerPrint(mode) {
+    const card = document.getElementById('ownerPreviewCard');
+    const title = document.getElementById('ownerPreviewTitle');
+    const content = document.getElementById('ownerPreviewContent');
+    card.style.display = 'block';
+
+    let filtered = entries;
+    if (mode === 1) title.innerText = '1. በወረቀቱ Layout ልክ የጠራው ሙሉ የቀን እንቅስቃሴ';
+    if (mode === 2) title.innerText = '2. ሂሳብ ተሰርቶ ምልክት (✓✓, ✓, ?) የተቀመጠበት';
+    if (mode === 3) {
+      title.innerText = '3. "?" ምልክት ያላቸው (የሚጣሩ) ዝርዝሮች';
+      filtered = entries.filter(e => getMark(e.status, e.item) === '?');
+    }
+
+    content.innerHTML = `
+      <table>
+        <thead><tr><th>ገጽ</th><th>ተ.ቁ</th><th>ስም</th><th>Item</th><th>ብር</th><th>ምልክት</th><th>ማብራሪያ</th></tr></thead>
+        <tbody>
+          ${filtered.map(e => `
+            <tr>
+              <td>${e.page}</td><td>${e.no}</td><td>${e.cleanName}</td><td>${e.item}</td>
+              <td>${e.amount.toLocaleString()}</td>
+              <td>${mode === 1 ? '' : getMark(e.status, e.item)}</td>
+              <td>${e.note}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+    setTimeout(() => window.print(), 300);
+  }
+
+  function exportCSV() {
+    let csv = 'Page,No,RawName,CleanName,Item,Amount,Status,Mark,Note\n';
+    entries.forEach(e => {
+      csv += `${e.page},${e.no},"${e.rawName}","${e.cleanName}","${e.item}",${e.amount},"${e.status}","${getMark(e.status, e.item)}","${e.note}"\n`;
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `KeRuh_Card_Sync_${document.getElementById('workDate').value}.csv`;
+    a.click();
+  }
+
+  function importCSV(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      const lines = e.target.result.split(/\r?\n/).slice(1);
+      lines.forEach(l => {
+        const cols = l.split(',');
+        if (cols.length >= 6) {
+          entries.push({
+            id: Date.now() + Math.random(),
+            date: document.getElementById('workDate').value,
+            page: Number(cols[0]) || 1,
+            no: Number(cols[1]) || 1,
+            rawName: (cols[2] || '').replace(/"/g, ''),
+            cleanName: (cols[3] || '').replace(/"/g, ''),
+            item: (cols[4] || 'Ethio Card').replace(/"/g, ''),
+            amount: Number(cols[5]) || 0,
+            status: (cols[6] || 'ከፍሏል').replace(/"/g, ''),
+            note: (cols[8] || '').replace(/"/g, '')
+          });
+        }
+      });
+      syncAll();
+    };
+    reader.readAsText(file);
+  }
+
+  function clearTodayData() {
+    if (confirm('የዛሬውን ዳታ በሙሉ ማጽዳት ትፈልጋለህ?')) {
+      entries = [];
+      syncAll();
+    }
+  }
+
+  function switchTab(num) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(`sec-${num}`).classList.add('active');
+    document.getElementById(`tab-btn-${num}`).classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  syncAll();
 </script>
 </body>
 </html>
