@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KeRuh Card Sync v3.0</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#064e3b" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
+    }
+  </script>
+  <style>
+    :root {
+      --emerald: #064e3b;
+      --emerald-light: #047857;
+      --gold: #d4af37;
+      --gold-pale: #f3e5ab;
+      --bg: #f4f7f6;
+      --card: #ffffff;
+      --border: #d1d5db;
+      --danger: #dc2626;
+      --warn: #d97706;
+      --ok: #059669;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    body { margin: 0; background: var(--bg); color: #111827; }
+    header {
+      background: linear-gradient(135deg, var(--emerald), #022c22);
+      color: #fff; padding: 14px 18px; display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 10px;
+      border-bottom: 3px solid var(--gold);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo-badge {
+      width: 42px; height: 42px; border-radius: 10px; background: var(--emerald);
+      border: 2px solid var(--gold); display: flex; align-items: center; justify-content: center;
+      font-weight: 900; color: var(--gold-pale); font-size: 18px;
+    }
+    .brand h1 { margin: 0; font-size: 18px; color: var(--gold-pale); }
+    .brand small { color: #a7f3d0; font-size: 12px; }
+    .nav-tabs {
+      display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px;
+      background: #e5e7eb; border-bottom: 1px solid #cbd5e1;
+    }
+    .tab-btn {
+      padding: 8px 12px; border: none; border-radius: 8px; cursor: pointer;
+      font-weight: 700; font-size: 13px; background: #fff; color: #1f2937;
+    }
+    .tab-btn.active { background: var(--emerald); color: var(--gold-pale); }
+    .container { max-width: 1320px; margin: 14px auto; padding: 0 12px; }
+    .panel { display: none; background: var(--card); border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    .panel.active { display: block; }
+    .input-bar {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px; margin-bottom: 14px; padding: 12px; background: #ecfdf5;
+      border: 1px solid #a7f3d0; border-radius: 10px;
+    }
+    .tool-btn {
+      padding: 10px; border: 1px solid var(--emerald); border-radius: 8px;
+      background: #fff; color: var(--emerald); font-weight: 700; cursor: pointer;
+      font-size: 13px; text-align: center;
+    }
+    .tool-btn:hover { background: var(--emerald); color: #fff; }
+    .form-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 8px; margin-bottom: 12px;
+    }
+    input, select, textarea {
+      width: 100%; padding: 8px 10px; border: 1px solid var(--border);
+      border-radius: 7px; font-size: 13px;
+    }
+    .btn-primary {
+      background: var(--emerald); color: var(--gold-pale); border: none;
+      padding: 9px 14px; border-radius: 8px; font-weight: 700; cursor: pointer;
+    }
+    .btn-warn { background: var(--warn); color: #fff; border: none; padding: 8px 12px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+    .btn-danger { background: var(--danger); color: #fff; border: none; padding: 6px 10px; border-radius: 6px; font-weight: 700; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+    th, td { border: 1px solid #d1d5db; padding: 7px 8px; text-align: left; }
+    th { background: var(--emerald); color: var(--gold-pale); }
+    tr:nth-child(even) { background: #f9fafb; }
+    td[contenteditable="true"] { background: #fffbeb; cursor: text; }
+    .badge-ok { background: #d1fae5; color: #065f46; padding: 2px 7px; border-radius: 6px; font-weight: 800; }
+    .badge-unpaid { background: #fef3c7; color: #92400e; padding: 2px 7px; border-radius: 6px; font-weight: 800; }
+    .badge-q { background: #fee2e2; color: #991b1b; padding: 2px 7px; border-radius: 6px; font-weight: 800; }
+    .over-limit { background: #fee2e2 !important; color: #991b1b; font-weight: 800; }
+    .f1-pages { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 10px; }
+    .f1-page-card {
+      min-width: 340px; border: 2px solid #374151; border-radius: 8px;
+      padding: 12px; background: #fff;
+    }
+    .f1-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+    .f1-col { border: 1px dashed #9ca3af; padding: 6px; min-height: 180px; font-size: 12px; }
+    .voice-box {
+      display: none; padding: 12px; background: #fefce8; border: 2px solid var(--gold);
+      border-radius: 10px; margin-bottom: 12px;
+    }
+    .gallery-preview { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .gallery-preview img { width: 80px; height: 80px; object-fit: cover; border-radius: 6px; border: 1px solid #999; }
+    .summary-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .s-card { padding: 12px; border-radius: 10px; background: #f8fafc; border-left: 5px solid var(--emerald); }
+    .s-card.alert { border-left-color: var(--danger); background: #fef2f2; }
+    .expense-box { background: #fef9c3; border: 2px solid #eab308; padding: 12px; border-radius: 10px; margin-top: 12px; }
+    @media print {
+      header, .nav-tabs, .input-bar, .no-print { display: none !important; }
+      .panel { box-shadow: none; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo-badge">KC7</div>
+    <div>
+      <h1>KeRuh Card Sync <span style="font-size:12px;color:#fff;">v3.0</span></h1>
+      <small>F1 (Layout) ↔ F2 (Table 1) ↔ F3 (Table 2) ↔ Table 3 & Individual Balance</small>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center;">
+    <input type="date" id="workDate" style="width:auto;background:#fff;" />
+    <button class="btn-warn no-print" onclick="window.print()">🖨️ Print / PDF</button>
+  </div>
+</header>
+
+<div class="nav-tabs no-print">
+  <button class="tab-btn active" onclick="switchTab('tab-entry', this)">📥 1. መረጃ ማስገቢያ (6 Input Tools)</button>
+  <button class="tab-btn" onclick="switchTab('tab-f1', this)">📄 2. Folder 1 (የወረቀቱ Layout)</button>
+  <button class="tab-btn" onclick="switchTab('tab-f2', this)">📊 3. Folder 2 (Table 1 - Data)</button>
+  <button class="tab-btn" onclick="switchTab('tab-f3', this)">✅ 4. Folder 3 (Table 2 - ሂሳብና ምልክት)</button>
+  <button class="tab-btn" onclick="switchTab('tab-t3', this)">📋 5. Table 3 (የቀኑ ባላንስ & ወጪ)</button>
+  <button class="tab-btn" onclick="switchTab('tab-ind', this)">👤 6. Individual Balance (እላፊ ብር)</button>
+  <button class="tab-btn" onclick="switchTab('tab-owner', this)">📤 7. ለባለቤቱ የሚላኩ (3 Outputs)</button>
+</div>
+
+<div class="container">
+
+  <!-- 1. INPUT TOOLS -->
+  <div id="tab-entry" class="panel active">
+    <h3>6ቱ ፈጣን የመረጃ ማስገቢያ መንገዶች (Auto-Sync Engine)</h3>
+    <div class="input-bar">
+      <button class="tool-btn" onclick="document.getElementById('galleryInput').click()">🖼️ Gallery (1–10 ገጽ ፎቶ)</button>
+      <button class="tool-btn" onclick="document.getElementById('cameraInput').click()">📷 Camera OCR</button>
+      <button class="tool-btn" onclick="toggleVoice()">🎤 Hybrid Voice (አማርኛ/Eng)</button>
+      <button class="tool-btn" onclick="toggleSms()">💬 SMS / Text Paste</button>
+      <button class="tool-btn" onclick="document.getElementById('csvInput').click()">📂 Excel / CSV Import</button>
+      <button class="tool-btn" onclick="exportCSV()">⬇️ Excel / CSV Export</button>
+    </div>
+
+    <input type="file" id="galleryInput" accept="image/*" multiple style="display:none" onchange="handlePhotos(this.files)" />
+    <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none" onchange="handlePhotos(this.files)" />
+    <input type="file" id="csvInput" accept=".csv,.txt" style="display:none" onchange="importCSV(this.files[0])" />
+
+    <!-- Hybrid Voice Box -->
+    <div id="voiceBox" class="voice-box">
+      <strong>🎤 Hybrid Voice Engine (አማርኛ + English ሳይዘጋ የሚሰራ):</strong>
+      <p style="margin:4px 0;font-size:12px;">ምሳሌ፡ <em>"መሀመድ 50000 ከፈለ"</em> ወይም <em>"እንድሪስ 80000 ኢትዮ አልተከፈለም"</em> ወይም <em>"ቤንዚን 500 ወጪ"</em></p>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <select id="voiceLang" style="width:auto;">
+          <option value="am-ET">አማርኛ (am-ET -> Auto Fallback)</option>
+          <option value="en-US">English (en-US)</option>
+        </select>
+        <button class="btn-primary" onclick="startHybridVoice()">▶️ ድምፅ መቅዳት ጀምር</button>
+        <button class="btn-danger" onclick="stopHybridVoice()">⏹️ አቁም</button>
+        <span id="voiceStatus" style="font-weight:700;color:#064e3b;"></span>
+      </div>
+      <input type="text" id="voiceTranscript" placeholder="የተናገርከው እዚህ ይጻፋል (በእጅም ማረም ትችላለህ)..." style="margin-top:8px;" />
+      <button class="btn-primary" style="margin-top:6px;" onclick="parseVoiceLine()">➕ ወደ ሰንጠረዥ አስገባ</button>
+    </div>
+
+    <!-- SMS / Multi-line Text Paste Box -->
+    <div id="smsBox" class="voice-box">
+      <strong>💬 ከTelegram / SMS የተላከ ጽሑፍ መለጠፊያ (በመስመር ጻፍ ወይም ለጥፍ):</strong>
+      <p style="margin:4px 0;font-size:12px;">ቅርፅ: <code>ገፅ | ስም የተጻፈው | Item | ብዛት | ድምር | ክፍያ (ከፈለ/አልከፈለም/safari/ወጪ)</code></p>
+      <textarea id="smsText" rows="4" placeholder="1 | mubarek seid | ethio | 100 | 36200 | አልከፈለም&#10;1 | ሀሰን አብዱረዛቅ | ethio | 50 | 7800 | ከፈለ&#10;2 | sefe | safari | 1 | 5000 | safari"></textarea>
+      <button class="btn-primary" style="margin-top:6px;" onclick="parseBulkText()">⚡ በአንድ ጊዜ አስገባና ስሌቱን ጨርስ</button>
+    </div>
+
+    <div id="galleryPreview" class="gallery-preview"></div>
+
+    <h4>✍️ ፈጣን በእጅ መመዝገቢያ (Manual Entry — ከገባ በኋላ ሁሉንም ፎልደሮች በራሱ ያዘጋጃል)</h4>
+    <div class="form-grid">
+      <input type="number" id="inPage" value="1" min="1" max="10" placeholder="ገፅ (1-10)" />
+      <input type="text" id="inRawName" placeholder="ወረቀቱ ላይ የተጻፈ ስም (ለምሳሌ mubarek seid)" />
+      <input type="text" id="inStdName" placeholder="የሚመዘገብበት ስም (ባዶ ከሆነ ራሱ ያዛምዳል)" />
+      <select id="inItem">
+        <option value="Ethio Card">Ethio Card</option>
+        <option value="Safari Card">Safari Card</option>
+        <option value="Safari Online (Sefe)">Safari Online (Sefe)</option>
+        <option value="M-Pesa">M-Pesa</option>
+        <option value="EVD">EVD</option>
+        <option value="Walk-in Cash">Walk-in (ችርቻሮ)</option>
+        <option value="Shop Expense">የሱቅ ወጪ (endris seid ow)</option>
+      </select>
+      <input type="number" id="inQty" value="1" placeholder="ብዛት" />
+      <input type="number" id="inAmount" placeholder="ጠቅላላ ብር (ድምር)" />
+      <select id="inStatus">
+        <option value="UNPAID">አልከፈለም (✓)</option>
+        <option value="PAID">ተከፍሏል / CBE / ገባ (✓✓)</option>
+        <option value="SAFARI_SPECIAL">Safari ልዩ ህግ (✓ - ሳይደመር)</option>
+        <option value="CHECK">የሚጣራ (?)</option>
+      </select>
+      <input type="text" id="inNote" placeholder="ማብራሪያ (CBE / ቤንዚን / ዳቦ...)" />
+    </div>
+    <button class="btn-primary" onclick="addEntry()">➕ መዝግብና Auto-Sync አድርግ</button>
+    <button class="btn-warn" onclick="loadSampleData()">🧪 የሙከራ ዳታ አሳይ</button>
+    <button class="btn-danger" onclick="clearDayData()">🗑️ የዛሬን ዳታ አጽዳ</button>
+  </div>
+
+  <!-- 2. FOLDER 1: ORIGINAL PAPER LAYOUT -->
+  <div id="tab-f1" class="panel">
+    <h3>📄 Folder 1 (F1) — የወረቀቱ ትክክለኛ ባለ 3-አምድ Layout (ከ F3 ጋር የሚናበብ)</h3>
+    <p style="font-size:12px;color:#4b5563;">እያንዳንዱ ገፅ ተራ ቁጥሩን ከ 1 ጀምሮ እና ባለ 3-አምድ አቀማመጡን ሳይለቅ፣ ምልክቶቹን (✓✓፣ ✓፣ ?) ከ F3 ወስዶ ያሳያል።</p>
+    <div id="f1Container" class="f1-pages"></div>
+  </div>
+
+  <!-- 3. FOLDER 2: TABLE 1 -->
+  <div id="tab-f2" class="panel">
+    <h3>📊 Folder 2 (F2 / Table 1) — ዋናው የመረጃ ሰብሳቢና አደራጅ (100% Editable)</h3>
+    <p style="font-size:12px;color:#4b5563;">ማንኛውንም ሳጥን ጠቅ አድርገህ ስታርም፣ ሌሎቹ ሰንጠረዦች በራሳቸው ይታደሳሉ።</p>
+    <div style="overflow-x:auto;">
+      <table id="tableF2">
+        <thead>
+          <tr>
+            <th>ገፅ</th>
+            <th>ተ.ቁ</th>
+            <th>ስም የተጻፈው</th>
+            <th>የሚመዘገብበት ስም</th>
+            <th>Item</th>
+            <th>ብዛት</th>
+            <th>ድምር (ብር)</th>
+            <th>ክፍያ / ሁኔታ</th>
+            <th>ማብራሪያ</th>
+            <th class="no-print">ድርጊት</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 4. FOLDER 3: TABLE 2 -->
+  <div id="tab-f3" class="panel">
+    <h3>✅ Folder 3 (F3 / Table 2) — ሂሳቡ ተሰርቶ ምልክት የተቀመጠበት (Editable)</h3>
+    <div style="overflow-x:auto;">
+      <table id="tableF3">
+        <thead>
+          <tr>
+            <th>ገፅ</th>
+            <th>ተ.ቁ</th>
+            <th>የሚመዘገብበት ስም</th>
+            <th>Item</th>
+            <th>ድምር</th>
+            <th>የወሰደው (ሂሳብ)</th>
+            <th>የከፈለው (ሂሳብ)</th>
+            <th>ምርመራ / ምልክት</th>
+            <th>ማብራሪያ</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 5. TABLE 3: DAILY SUMMARY -->
+  <div id="tab-t3" class="panel">
+    <h3>📋 Table 3 — የቀኑ የሁሉም ሰው ማጠቃለያ (የወሰደው - የከፈለው = Balance)</h3>
+    <div id="dailySummaryCards" class="summary-cards"></div>
+    <div style="overflow-x:auto;">
+      <table id="tableT3">
+        <thead>
+          <tr>
+            <th>ተ.ቁ</th>
+            <th>ስም</th>
+            <th>ዛሬ የወሰደው</th>
+            <th>ዛሬ የከፈለው</th>
+            <th>የቀኑ ልዩነት (Balance)</th>
+            <th>ሁኔታ</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div id="expenseBox" class="expense-box"></div>
+  </div>
+
+  <!-- 6. INDIVIDUAL BALANCE -->
+  <div id="tab-ind" class="panel">
+    <h3>👤 Individual Balance — የእያንዳንዱ ግለሰብ ተከታታይ ባላንስ እና እላፊ ብር (Credit Limit)</h3>
+    <p style="font-size:12px;color:#4b5563;">የድሮ ባላንስ እና የዱቤ ገደብ (Limit) እዚህ ጠቅ አድርገህ መሙላት ትችላለህ — ከገደብ በላይ እላፊ የሄደ በቀይ ይወጣል።</p>
+    <div style="overflow-x:auto;">
+      <table id="tableInd">
+        <thead>
+          <tr>
+            <th>ተ.ቁ</th>
+            <th>የደንበኛ ስም</th>
+            <th>የድሮ ባላንስ (Editable)</th>
+            <th>ዛሬ የወሰደው</th>
+            <th>ዛሬ የከፈለው</th>
+            <th>አዲስ የተጣራ ባላንስ</th>
+            <th>የዱቤ ገደብ / Limit (Editable)</th>
+            <th>እላፊ የሄደ ብር / ሁኔታ</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 7. OWNER EXPORT PACK -->
+  <div id="tab-owner" class="panel">
+    <h3>📤 ለባለቤቱ የሚላኩ 3 ንፁህ ውጤቶች (Owner Export Pack)</h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;" class="no-print">
+      <button class="btn-primary" onclick="renderOwnerView('CLEAN')">1. የተስተካከለውና የጠራው ሙሉ እንቅስቃሴ</button>
+      <button class="btn-primary" onclick="renderOwnerView('MARKED')">2. ምልክት (✓✓, ✓, ?) የተደረገበት</button>
+      <button class="btn-danger" onclick="renderOwnerView('QUESTIONS')">3. (?) የሚጣሩትን ብቻ ለይቶ አሳይ</button>
+      <button class="btn-warn" onclick="window.print()">🖨️ PDF / Print ለመላክ</button>
+    </div>
+    <div id="ownerOutputArea"></div>
+  </div>
+
+</div>
+
+<script>
+  const STORAGE_KEY = 'keruh_card_sync_v3_data';
+  const CLIENT_META_KEY = 'keruh_card_sync_v3_clients';
+
+  const ALIAS_MAP = {
+    'sefe': 'Safari Online (Sefe)',
+    'mubarek seid': 'ሙባረክ ሰይድ',
+    'sefer suk': 'ሰፈር ሱቅ',
+    'endris seid ow': 'የሱቅ ወጪ (endris seid ow)'
+  };
+
+  let entries = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  let clientMeta = JSON.parse(localStorage.getItem(CLIENT_META_KEY) || '{}');
+  let recognition = null;
+
+  document.getElementById('workDate').valueAsDate = new Date();
+
+  function switchTab(id, btn) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  function normalizeName(raw) {
+    const clean = (raw || '').trim();
+    if (!clean) return 'Walk-in (ችርቻሮ)';
+    const lower = clean.toLowerCase();
+    return ALIAS_MAP[lower] || clean;
+  }
+
+  function saveAndSync() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+    localStorage.setItem(CLIENT_META_KEY, JSON.stringify(clientMeta));
+    renderAll();
+  }
+
+  function addEntry() {
+    const page = parseInt(document.getElementById('inPage').value) || 1;
+    const rawName = document.getElementById('inRawName').value.trim();
+    const stdInput = document.getElementById('inStdName').value.trim();
+    const stdName = stdInput || normalizeName(rawName);
+    const item = document.getElementById('inItem').value;
+    const qty = parseFloat(document.getElementById('inQty').value) || 1;
+    const amount = parseFloat(document.getElementById('inAmount').value) || 0;
+    let status = document.getElementById('inStatus').value;
+    const note = document.getElementById('inNote').value.trim();
+
+    if (item === 'Safari Online (Sefe)' || rawName.toLowerCase() === 'sefe') {
+      status = 'SAFARI_SPECIAL';
+    }
+
+    entries.push({
+      id: Date.now() + Math.random(),
+      page,
+      rawName: rawName || stdName,
+      stdName,
+      item,
+      qty,
+      amount,
+      status,
+      note
+    });
+
+    document.getElementById('inRawName').value = '';
+    document.getElementById('inStdName').value = '';
+    document.getElementById('inAmount').value = '';
+    document.getElementById('inNote').value = '';
+    saveAndSync();
+  }
+
+  function deleteEntry(id) {
+    entries = entries.filter(e => e.id !== id);
+    saveAndSync();
+  }
+
+  function updateField(id, field, val) {
+    const item = entries.find(e => e.id === id);
+    if (!item) return;
+    if (field === 'amount' || field === 'qty' || field === 'page') {
+      item[field] = parseFloat(val) || 0;
+    } else {
+      item[field] = val.trim();
+      if (field === 'rawName') item.stdName = normalizeName(val);
+    }
+    saveAndSync();
+  }
+
+  function updateClientMeta(name, field, val) {
+    if (!clientMeta[name]) clientMeta[name] = { oldBal: 0, limit: 0 };
+    clientMeta[name][field] = parseFloat(val) || 0;
+    saveAndSync();
+  }
+
+  function getMarkBadge(status) {
+    if (status === 'PAID') return '<span class="badge-ok">✓✓ ተከፍሏል</span>';
+    if (status === 'SAFARI_SPECIAL') return '<span class="badge-unpaid">✓ Safari (ሳይደመር)</span>';
+    if (status === 'CHECK') return '<span class="badge-q">? ይጣራል</span>';
+    return '<span class="badge-unpaid">✓ አልከፈለም</span>';
+  }
+
+  function getMarkSymbol(status) {
+    if (status === 'PAID') return '✓✓';
+    if (status === 'CHECK') return '?';
+    return '✓';
+  }
+
+  function renderAll() {
+    renderF1();
+    renderF2();
+    renderF3();
+    renderT3AndInd();
+    renderOwnerView('MARKED');
+  }
+
+  function renderF1() {
+    const container = document.getElementById('f1Container');
+    const pages = {};
+    entries.forEach(e => {
+      if (!pages[e.page]) pages[e.page] = [];
+      pages[e.page].push(e);
+    });
+    const pageNums = Object.keys(pages).sort((a,b) => a - b);
+    if (!pageNums.length) {
+      container.innerHTML = '<p style="color:#6b7280;">ገና መረጃ አልገባም — በ 1ኛው ታብ መረጃ አስገባ።</p>';
+      return;
+    }
+    container.innerHTML = pageNums.map(pNum => {
+      const list = pages[pNum];
+      const cols = [[], [], []];
+      list.forEach((item, idx) => {
+        cols[idx % 3].push({ ...item, pageIdx: idx + 1 });
+      });
+      return `
+        <div class="f1-page-card">
+          <div style="display:flex;justify-content:space-between;border-bottom:1px solid #000;padding-bottom:4px;">
+            <strong>ገፅ ${pNum}</strong>
+            <span>${document.getElementById('workDate').value}</span>
+          </div>
+          <div class="f1-cols">
+            ${cols.map((col, cIdx) => `
+              <div class="f1-col">
+                <div style="font-weight:700;border-bottom:1px solid #ccc;margin-bottom:4px;">አምድ ${cIdx + 1}</div>
+                ${col.map(r => `
+                  <div style="margin-bottom:6px;padding-bottom:4px;border-bottom:1px dotted #e5e7eb;">
+                    <strong>${r.pageIdx}. ${r.rawName}</strong><br/>
+                    ${r.item} (${r.qty}) = <b>${r.amount.toLocaleString()}</b>
+                    <span style="float:right;font-weight:900;">${getMarkSymbol(r.status)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderF2() {
+    const tbody = document.querySelector('#tableF2 tbody');
+    const pageCounters = {};
+    tbody.innerHTML = entries.map(e => {
+      pageCounters[e.page] = (pageCounters[e.page] || 0) + 1;
+      const seq = pageCounters[e.page];
+      return `
+        <tr>
+          <td contenteditable="true" onblur="updateField(${e.id}, 'page', this.innerText)">${e.page}</td>
+          <td>${seq}</td>
+          <td contenteditable="true" onblur="updateField(${e.id}, 'rawName', this.innerText)">${e.rawName}</td>
+          <td contenteditable="true" onblur="updateField(${e.id}, 'stdName', this.innerText)">${e.stdName}</td>
+          <td contenteditable="true" onblur="updateField(${e.id}, 'item', this.innerText)">${e.item}</td>
+          <td contenteditable="true" onblur="updateField(${e.id}, 'qty', this.innerText)">${e.qty}</td>
+          <td contenteditable="true" onblur="updateField(${e.id}, 'amount', this.innerText)">${e.amount}</td>
+          <td>
+            <select onchange="updateField(${e.id}, 'status', this.value)">
+              <option value="UNPAID" ${e.status==='UNPAID'?'selected':''}>አልከፈለም (✓)</option>
+              <option value="PAID" ${e.status==='PAID'?'selected':''}>ተከፍሏል (✓✓)</option>
+              <option value="SAFARI_SPECIAL" ${e.status==='SAFARI_SPECIAL'?'selected':''}>Safari ልዩ ህግ (✓)</option>
+              <option value="CHECK" ${e.status==='CHECK'?'selected':''}>ይጣራል (?)</option>
+            </select>
+          </td>
+          <td contenteditable="true" onblur="updateField(${e.id}, 'note', this.innerText)">${e.note || ''}</td>
+          <td class="no-print"><button class="btn-danger" onclick="deleteEntry(${e.id})">✕</button></td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function renderF3() {
+    const tbody = document.querySelector('#tableF3 tbody');
+    const pageCounters = {};
+    tbody.innerHTML = entries.map(e => {
+      pageCounters[e.page] = (pageCounters[e.page] || 0) + 1;
+      const seq = pageCounters[e.page];
+      let taken = 0, paid = 0;
+      if (e.item !== 'Shop Expense' && e.status !== 'SAFARI_SPECIAL') {
+        taken = e.amount;
+        if (e.status === 'PAID') paid = e.amount;
+      }
+      return `
+        <tr>
+          <td>${e.page}</td>
+          <td>${seq}</td>
+          <td>${e.stdName}</td>
+          <td>${e.item}</td>
+          <td contenteditable="true" onblur="updateField(${e.id}, 'amount', this.innerText)">${e.amount.toLocaleString()}</td>
+          <td>${taken.toLocaleString()}</td>
+          <td>${paid.toLocaleString()}</td>
+          <td>${getMarkBadge(e.status)}</td>
+          <td>${e.note || ''}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function renderT3AndInd() {
+    const personMap = {};
+    const expenses = [];
+    let totalSales = 0, totalPaid = 0, totalWalkIn = 0;
+
+    entries.forEach(e => {
+      if (e.item === 'Shop Expense' || e.stdName.includes('endris seid ow')) {
+        expenses.push(e);
+        return;
+      }
+      if (e.status === 'SAFARI_SPECIAL') return;
+
+      totalSales += e.amount;
+      if (e.status === 'PAID') totalPaid += e.amount;
+      if (e.stdName === 'Walk-in (ችርቻሮ)') {
+        totalWalkIn += e.amount;
+        return;
+      }
+
+      if (!personMap[e.stdName]) personMap[e.stdName] = { taken: 0, paid: 0 };
+      personMap[e.stdName].taken += e.amount;
+      if (e.status === 'PAID') personMap[e.stdName].paid += e.amount;
+    });
+
+    const totalExp = expenses.reduce((s, x) => s + x.amount, 0);
+
+    document.getElementById('dailySummaryCards').innerHTML = `
+      <div class="s-card"><div>ጠቅላላ ሽያጭ (Safari ልዩ ሳይጨምር)</div><strong>${totalSales.toLocaleString()} ብር</strong></div>
+      <div class="s-card"><div>ጠቅላላ የተከፈለ (✓✓)</div><strong>${totalPaid.toLocaleString()} ብር</strong></div>
+      <div class="s-card"><div>የችርቻሮ ሽያጭ (Walk-in)</div><strong>${totalWalkIn.toLocaleString()} ብር</strong></div>
+      <div class="s-card alert"><div>የሱቅ ወጪ (endris seid ow)</div><strong>${totalExp.toLocaleString()} ብር</strong></div>
+    `;
+
+    const names = Object.keys(personMap);
+    document.querySelector('#tableT3 tbody').innerHTML = names.map((name, i) => {
+      const p = personMap[name];
+      const diff = p.taken - p.paid;
+      return `
+        <tr>
+          <td>${i + 1}</td>
+          <td><strong>${name}</strong></td>
+          <td>${p.taken.toLocaleString()}</td>
+          <td>${p.paid.toLocaleString()}</td>
+          <td style="font-weight:800;color:${diff > 0 ? '#dc2626' : '#059669'}">${diff.toLocaleString()}</td>
+          <td>${diff > 0 ? 'ቀሪ አለበት' : 'ተጣርቷል'}</td>
+        </tr>
+      `;
+    }).join('');
+
+    document.getElementById('expenseBox').innerHTML = `
+      <strong>🟡 የሱቅ ወጪዎች (endris seid ow) — ድምር: ${totalExp.toLocaleString()} ብር</strong>
+      <ul style="margin:6px 0 0 18px;font-size:13px;">
+        ${expenses.length ? expenses.map(x => `<li>${x.note || x.rawName}: <b>${x.amount.toLocaleString()} ብር</b></li>`).join('') : '<li>ዛሬ የተመዘገበ ወጪ የለም</li>'}
+      </ul>
+    `;
+
+    // Individual Balance
+    const allNames = Array.from(new Set([...Object.keys(clientMeta), ...names]));
+    document.querySelector('#tableInd tbody').innerHTML = allNames.map((name, i) => {
+      const meta = clientMeta[name] || { oldBal: 0, limit: 0 };
+      const today = personMap[name] || { taken: 0, paid: 0 };
+      const netBal = (meta.oldBal || 0) + today.taken - today.paid;
+      const isOver = meta.limit > 0 && netBal > meta.limit;
+      const excess = isOver ? (netBal - meta.limit) : 0;
+      return `
+        <tr class="${isOver ? 'over-limit' : ''}">
+          <td>${i + 1}</td>
+          <td><strong>${name}</strong></td>
+          <td contenteditable="true" onblur="updateClientMeta('${name}', 'oldBal', this.innerText)">${meta.oldBal || 0}</td>
+          <td>${today.taken.toLocaleString()}</td>
+          <td>${today.paid.toLocaleString()}</td>
+          <td><strong>${netBal.toLocaleString()}</strong></td>
+          <td contenteditable="true" onblur="updateClientMeta('${name}', 'limit', this.innerText)">${meta.limit || 0}</td>
+          <td>${isOver ? `🚨 እላፊ ሄዷል (+${excess.toLocaleString()} ብር)` : (netBal > 0 ? 'በገደብ ውስጥ' : 'ንፁህ')}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function renderOwnerView(mode) {
+    const area = document.getElementById('ownerOutputArea');
+    let filtered = entries;
+    let title = '2. ምልክት (✓✓, ✓, ?) የተደረገበት ሙሉ የቀን እንቅስቃሴ';
+    if (mode === 'CLEAN') title = '1. የተስተካከለውና የጠራው ሙሉ የቀን እንቅስቃሴ';
+    if (mode === 'QUESTIONS') {
+      filtered = entries.filter(e => e.status === 'CHECK');
+      title = '3. (?) የሚጣሩት ዝርዝር ብቻ';
+    }
+    area.innerHTML = `
+      <h4>${title} (${document.getElementById('workDate').value})</h4>
+      <table>
+        <thead>
+          <tr><th>ገፅ</th><th>ስም</th><th>Item</th><th>ብዛት</th><th>ድምር</th>${mode !== 'CLEAN' ? '<th>ምልክት</th>' : ''}<th>ማብራሪያ</th></tr>
+        </thead>
+        <tbody>
+          ${filtered.map(e => `
+            <tr>
+              <td>${e.page}</td>
+              <td>${e.stdName}</td>
+              <td>${e.item}</td>
+              <td>${e.qty}</td>
+              <td>${e.amount.toLocaleString()}</td>
+              ${mode !== 'CLEAN' ? `<td><b>${getMarkSymbol(e.status)}</b></td>` : ''}
+              <td>${e.note || ''}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+  }
+
+  function handlePhotos(files) {
+    const preview = document.getElementById('galleryPreview');
+    const list = Array.from(files).slice(0, 10);
+    preview.innerHTML = '';
+    list.forEach((file, idx) => {
+      const url = URL.createObjectURL(file);
+      const div = document.createElement('div');
+      div.style.textAlign = 'center';
+      div.innerHTML = `<img src="${url}" /><div style="font-size:11px;font-weight:700;">ገፅ ${idx + 1}</div>`;
+      preview.appendChild(div);
+    });
+    alert(`${list.length} ገፅ ፎቶዎች ተጭነዋል! እያንዳንዱን ገፅ እያየህ በድምፅ ወይም በእጅ አስገባ።`);
+  }
+
+  function toggleVoice() {
+    const box = document.getElementById('voiceBox');
+    box.style.display = box.style.display === 'block' ? 'none' : 'block';
+  }
+
+  function toggleSms() {
+    const box = document.getElementById('smsBox');
+    box.style.display = box.style.display === 'block' ? 'none' : 'block';
+  }
+
+  function startHybridVoice() {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      alert('ይህ ብራውዘር ቀጥታ ድምፅ አይደግፍም — Chrome ተጠቀም።');
+      return;
+    }
+    const lang = document.getElementById('voiceLang').value;
+    recognition = new SpeechRec();
+    recognition.lang = lang;
+    recognition.interimResults = true;
+    document.getElementById('voiceStatus').innerText = '🎙️ እያዳመጠ ነው...';
+
+    recognition.onresult = (e) => {
+      let text = '';
+      for (let i = 0; i < e.results.length; i++) text += e.results[i][0].transcript;
+      document.getElementById('voiceTranscript').value = text;
+    };
+
+    recognition.onerror = (err) => {
+      if (lang === 'am-ET') {
+        document.getElementById('voiceLang').value = 'en-US';
+        document.getElementById('voiceStatus').innerText = '🔄 ወደ Hybrid English ተቀይሯል — እንደገና ተናገር...';
+      } else {
+        document.getElementById('voiceStatus').innerText = '⚠️ ስህተት: ' + err.error;
+      }
+    };
+
+    recognition.onend = () => {
+      document.getElementById('voiceStatus').innerText = '✅ ተቀድቷል';
+    };
+
+    recognition.start();
+  }
+
+  function stopHybridVoice() {
+    if (recognition) recognition.stop();
+  }
+
+  function parseVoiceLine() {
+    const txt = document.getElementById('voiceTranscript').value.trim();
+    if (!txt) return;
+    const numMatch = txt.match(/(\d[\d,]*)/);
+    let amount = numMatch ? parseFloat(numMatch[1].replace(/,/g, '')) : 0;
+    if (txt.includes('ሺ')) amount *= 1000;
+    const status = (txt.includes('ከፈለ') || txt.includes('paid')) ? 'PAID' : (txt.includes('ወጪ') ? 'UNPAID' : 'UNPAID');
+    const item = txt.includes('ወጪ') ? 'Shop Expense' : (txt.includes('ሳፋሪ') || txt.includes('safari') ? 'Safari Card' : 'Ethio Card');
+    const namePart = txt.replace(/(\d[\d,]*)/g, '').replace(/ሺህ|ሺ|ከፈለ|አልተከፈለም|ኢትዮ|ሳፋሪ|ወጪ|ብር/g, '').trim() || 'ደንበኛ';
+
+    entries.push({
+      id: Date.now() + Math.random(),
+      page: 1,
+      rawName: namePart,
+      stdName: normalizeName(namePart),
+      item,
+      qty: 1,
+      amount,
+      status,
+      note: 'Voice: ' + txt
+    });
+    document.getElementById('voiceTranscript').value = '';
+    saveAndSync();
+  }
+
+  function parseBulkText() {
+    const lines = document.getElementById('smsText').value.split('
+').filter(l => l.trim());
+    lines.forEach(line => {
+      const parts = line.split('|').map(p => p.trim());
+      if (parts.length >= 5) {
+        const page = parseInt(parts[0]) || 1;
+        const rawName = parts[1];
+        const item = parts[2];
+        const qty = parseFloat(parts[3]) || 1;
+        const amount = parseFloat(parts[4]) || 0;
+        const stRaw = (parts[5] || '').toLowerCase();
+        let status = 'UNPAID';
+        if (stRaw.includes('ከፈለ') || stRaw.includes('paid')) status = 'PAID';
+        else if (stRaw.includes('safari')) status = 'SAFARI_SPECIAL';
+        else if (stRaw.includes('?')) status = 'CHECK';
+        entries.push({
+          id: Date.now() + Math.random(),
+          page, rawName, stdName: normalizeName(rawName), item, qty, amount, status, note: parts[5] || ''
+        });
+      }
+    });
+    document.getElementById('smsText').value = '';
+    saveAndSync();
+  }
+
+  function exportCSV() {
+    const header = 'Page,RawName,RegisteredName,Item,Qty,Amount,Status,Note
+';
+    const rows = entries.map(e => `${e.page},"${e.rawName}","${e.stdName}","${e.item}",${e.qty},${e.amount},${e.status},"${e.note||''}"`).join('
+');
+    const blob = new Blob(['﻿' + header + rows], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `KeRuh_Card_Sync_${document.getElementById('workDate').value}.csv`;
+    a.click();
+  }
+
+  function importCSV(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const lines = e.target.result.split('
+').slice(1).filter(l => l.trim());
+      lines.forEach(line => {
+        const cols = line.split(',').map(c => c.replace(/^"|"$/g, '').trim());
+        if (cols.length >= 6) {
+          entries.push({
+            id: Date.now() + Math.random(),
+            page: parseInt(cols[0]) || 1,
+            rawName: cols[1],
+            stdName: normalizeName(cols[2] || cols[1]),
+            item: cols[3],
+            qty: parseFloat(cols[4]) || 1,
+            amount: parseFloat(cols[5]) || 0,
+            status: cols[6] || 'UNPAID',
+            note: cols[7] || ''
+          });
+        }
+      });
+      saveAndSync();
+    };
+    reader.readAsText(file);
+  }
+
+  function loadSampleData() {
+    entries = [
+      { id: 1, page: 1, rawName: 'mubarek seid', stdName: 'ሙባረክ ሰይድ', item: 'Ethio Card', qty: 100, amount: 36200, status: 'UNPAID', note: '' },
+      { id: 2, page: 1, rawName: 'ሀሰን አብዱረዛቅ', stdName: 'ሀሰን አብዱረዛቅ', item: 'Ethio Card', qty: 50, amount: 7800, status: 'PAID', note: 'CBE ገባ' },
+      { id: 3, page: 1, rawName: 'sefe', stdName: 'Safari Online (Sefe)', item: 'Safari Online (Sefe)', qty: 1, amount: 5000, status: 'SAFARI_SPECIAL', note: 'Safari ልዩ ህግ' },
+      { id: 4, page: 2, rawName: 'mubarek seid', stdName: 'ሙባረክ ሰይድ', item: 'Ethio Card', qty: 50, amount: 15000, status: 'PAID', note: 'Cash ከፈለ' },
+      { id: 5, page: 2, rawName: 'endris seid ow', stdName: 'የሱቅ ወጪ (endris seid ow)', item: 'Shop Expense', qty: 1, amount: 650, status: 'UNPAID', note: 'ቤንዚን እና ዳቦ' }
+    ];
+    clientMeta['ሙባረክ ሰይድ'] = { oldBal: 20000, limit: 50000 };
+    saveAndSync();
+  }
+
+  function clearDayData() {
+    if (confirm('የዛሬን መረጃ ማጽዳት ትፈልጋለህ?')) {
+      entries = [];
+      saveAndSync();
+    }
+  }
+
+  renderAll();
+</script>
+</body>
+</html>

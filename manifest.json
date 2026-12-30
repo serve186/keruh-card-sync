@@ -1,0 +1,25 @@
+{
+  "name": "KeRuh Card Sync",
+  "short_name": "KeRuh Card",
+  "description": "የሞባይል ካርድ እና የወኪሎች ባላንስ መቆጣጠሪያ ሥርዓት (F1-F2-F3 Live Sync)",
+  "start_url": "/keruh-card-sync/",
+  "scope": "/keruh-card-sync/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#064e3b",
+  "theme_color": "#064e3b",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
